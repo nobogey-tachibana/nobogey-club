@@ -655,7 +655,7 @@
 
     const DEFAULT_MEMBERS = [
       { id: 1, name: '阿部和幸', display: '阿部 和幸', color: '#2563eb', note: '固定メンバー No.1' },
-      { id: 2, name: '小林弘幸', display: '小林 弘幸', color: '#dc2626', note: '固定メンバー No.2' },
+      { id: 2, name: '小林弘幸', display: '小林 弘幸', color: '#facc15', textColor: '#3f3f46', note: '固定メンバー No.2' },
       { id: 3, name: '立花秀', display: '立花 秀', color: '#16a34a', note: '固定メンバー No.3' },
       { id: 4, name: '阿部広美', display: '阿部 広美', color: '#d97706', note: '固定メンバー No.4' },
       { id: 5, name: '小林津奈子', display: '小林 津奈子', color: '#9333ea', note: '固定メンバー No.5' },
@@ -1160,7 +1160,7 @@
     function renderChart() {
       document.getElementById('chart-member-toggles').innerHTML = DEFAULT_MEMBERS.map((m) => {
         const active = state.visibleMembers.includes(m.id);
-        return `<button type="button" data-toggle-member="${m.id}" class="px-2.5 py-1 rounded-full text-xs font-bold border transition ${active ? 'text-white border-transparent shadow-xs' : 'bg-white text-slate-500 border-slate-300'}" style="${active ? `background-color:${m.color}` : ''}">${m.display}</button>`;
+        return `<button type="button" data-toggle-member="${m.id}" class="px-2.5 py-1 rounded-full text-xs font-bold border transition ${active ? 'border-transparent shadow-xs' : 'bg-white text-slate-500 border-slate-300'}" style="${active ? `background-color:${m.color};color:${m.textColor || '#ffffff'}` : ''}">${m.display}</button>`;
       }).join('');
       const ctx = document.getElementById('score-trend-chart');
       if (!ctx || !window.Chart) return;
@@ -1228,7 +1228,7 @@
       const pills = document.getElementById('personal-member-pills');
       pills.innerHTML = DEFAULT_MEMBERS.map((m) => {
         const active = m.id === state.selectedMemberId;
-        return `<button type="button" data-select-personal-member="${m.id}" class="px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold border transition ${active ? 'text-white border-transparent shadow-sm' : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'}" style="${active ? `background-color:${m.color}` : ''}">${m.display}</button>`;
+        return `<button type="button" data-select-personal-member="${m.id}" class="px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold border transition ${active ? 'border-transparent shadow-sm' : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'}" style="${active ? `background-color:${m.color};color:${m.textColor || '#ffffff'}` : ''}">${m.display}</button>`;
       }).join('');
 
       const member = DEFAULT_MEMBERS.find((m) => m.id === state.selectedMemberId) || DEFAULT_MEMBERS[0];
@@ -1310,7 +1310,7 @@
       document.getElementById('member-cards-grid').innerHTML = stats.map((s) => `
         <div class="bg-white rounded-2xl p-4 border border-emerald-100 card-shadow flex items-center justify-between gap-3">
           <div class="flex items-center gap-3">
-            <div class="w-11 h-11 rounded-full flex items-center justify-center text-white font-extrabold text-sm shadow-sm" style="background-color:${s.color}">${s.display.slice(0, 1)}</div>
+            <div class="w-11 h-11 rounded-full flex items-center justify-center text-white font-extrabold text-sm shadow-sm" style="background-color:${s.color};color:${s.textColor || '#ffffff'}">${s.display.slice(0, 1)}</div>
             <div>
               <div class="font-extrabold text-emerald-950">${s.display}</div>
               <div class="text-xs text-slate-500">${s.note} ・ 出場 ${s.count}回</div>
