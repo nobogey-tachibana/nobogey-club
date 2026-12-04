@@ -322,21 +322,29 @@
       <!-- Hole-by-Hole Mobile Score Input -->
       <div class="bg-white rounded-2xl p-4 sm:p-5 border border-emerald-100 card-shadow space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <h3 class="text-sm sm:text-base font-extrabold text-emerald-950 flex items-center gap-2">
-            <i data-lucide="smartphone" class="w-4 h-4 text-emerald-600"></i>
-            ホール別スコア入力（タップ操作対応）
-          </h3>
-          <div class="flex items-center gap-2">
-            <label for="live-hole-select" class="text-xs font-bold text-slate-600">入力ホール:</label>
-            <select id="live-hole-select" class="rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-sm font-extrabold text-emerald-950 focus:outline-none focus:ring-2 focus:ring-emerald-500">
-            </select>
+          <div>
+            <h3 class="text-sm sm:text-base font-extrabold text-emerald-950 flex items-center gap-2">
+              <i data-lucide="smartphone" class="w-4 h-4 text-emerald-600"></i>
+              ホール別入力（ショット ＋ パット → ✓確定）
+            </h3>
+            <p class="text-[11px] text-slate-500 mt-0.5">
+              数字を選んで緑の「✓ 確定」を押すまで送信されないため、入力中に数値が戻ることはありません。
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="live-hole-select" class="rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-sm font-extrabold text-emerald-950 focus:outline-none focus:ring-2 focus:ring-emerald-500"></select>
+            <div id="live-par-buttons" class="inline-flex rounded-xl border border-emerald-300 overflow-hidden bg-white">
+              <button type="button" data-set-par="3" class="px-2.5 py-1.5 text-xs font-extrabold transition">Par3</button>
+              <button type="button" data-set-par="4" class="px-2.5 py-1.5 text-xs font-extrabold transition">Par4</button>
+              <button type="button" data-set-par="5" class="px-2.5 py-1.5 text-xs font-extrabold transition">Par5</button>
+            </div>
             <button type="button" id="reset-live-btn" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-bold text-slate-600 hover:bg-slate-50">
-              クリア
+              全クリア
             </button>
           </div>
         </div>
 
-        <div id="live-hole-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+        <div id="live-hole-cards" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
       </div>
     </section>
 
@@ -504,6 +512,24 @@
             <div class="text-[11px] text-slate-500 mt-0.5">※倶楽部戦のみで算出</div>
           </div>
         </div>
+        <!-- Personal Analytics (GIR / Putts / Bogey-On) -->
+        <div class="grid grid-cols-3 gap-3 pt-1">
+          <div class="p-3 rounded-xl bg-teal-50/70 border border-teal-100">
+            <div class="text-[11px] font-bold text-teal-800">パーオン率 (GIR)</div>
+            <div id="p-ana-gir" class="text-lg sm:text-xl font-extrabold text-teal-950 mt-0.5">-</div>
+            <div id="p-ana-gir-sub" class="text-[11px] text-slate-500 mt-0.5">詳細記録から算出</div>
+          </div>
+          <div class="p-3 rounded-xl bg-indigo-50/70 border border-indigo-100">
+            <div class="text-[11px] font-bold text-indigo-800">平均パット数</div>
+            <div id="p-ana-putts" class="text-lg sm:text-xl font-extrabold text-indigo-950 mt-0.5">-</div>
+            <div id="p-ana-putts-sub" class="text-[11px] text-slate-500 mt-0.5">18Hあたり / 1H平均</div>
+          </div>
+          <div class="p-3 rounded-xl bg-orange-50/70 border border-orange-100">
+            <div class="text-[11px] font-bold text-orange-800">ボギーオン率</div>
+            <div id="p-ana-bogey" class="text-lg sm:text-xl font-extrabold text-orange-950 mt-0.5">-</div>
+            <div id="p-ana-bogey-sub" class="text-[11px] text-slate-500 mt-0.5">ライブ入力から算出</div>
+          </div>
+        </div>
       </div>
 
       <!-- Add External / Personal Round Form -->
@@ -539,6 +565,7 @@
           </div>
         </div>
         <div class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
+          <input id="p-gir" type="number" min="0" max="18" placeholder="パーオン数(0〜18・任意)" class="w-full sm:w-44 rounded-xl border border-emerald-200 px-3 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-sky-500" />
           <input id="p-memo" type="text" placeholder="メモ（任意：天候・ドライバー好調・同伴者など）" class="flex-1 rounded-xl border border-emerald-200 px-3 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-sky-500" />
           <button type="button" id="add-personal-round-btn" class="px-5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 whitespace-nowrap">
             <i data-lucide="save" class="w-4 h-4"></i>
@@ -655,7 +682,7 @@
 
     const DEFAULT_MEMBERS = [
       { id: 1, name: '阿部和幸', display: '阿部 和幸', color: '#2563eb', note: '固定メンバー No.1' },
-      { id: 2, name: '小林弘幸', display: '小林 弘幸', color: '#facc15', textColor: '#3f3f46', note: '固定メンバー No.2' },
+      { id: 2, name: '小林弘幸', display: '小林 弘幸', color: '#eab308', textColor: '#1f2937', note: '固定メンバー No.2' },
       { id: 3, name: '立花秀', display: '立花 秀', color: '#16a34a', note: '固定メンバー No.3' },
       { id: 4, name: '阿部広美', display: '阿部 広美', color: '#d97706', note: '固定メンバー No.4' },
       { id: 5, name: '小林津奈子', display: '小林 津奈子', color: '#9333ea', note: '固定メンバー No.5' },
@@ -694,6 +721,9 @@
       sortAsc: true,
       liveHole: 1,
       liveScores: {},
+      liveDraft: {},
+      livePars: {},
+      pendingSaves: 0,
       personalRounds: [],
       selectedMemberId: 3,
       personalYear: 'all'
@@ -741,7 +771,7 @@
     }
 
     async function syncFromServer(quiet) {
-      if (!state.gasUrl || isSyncing) return;
+      if (!state.gasUrl || isSyncing || (quiet && state.pendingSaves > 0)) return;
       isSyncing = true;
       if (!quiet) setSyncStatus('同期中...');
       try {
@@ -959,18 +989,54 @@
       ].join('\n');
     }
 
+    function normalizeHoleCell(raw, defaultPar) {
+      if (raw === null || raw === undefined || raw === '') return null;
+      if (typeof raw === 'object' && raw !== null) {
+        const shots = parseInt(raw.shots, 10);
+        const putts = parseInt(raw.putts, 10);
+        const par = parseInt(raw.par, 10) || defaultPar || 4;
+        if (!Number.isNaN(shots) && !Number.isNaN(putts) && (shots + putts) > 0) {
+          return { shots, putts, par, gross: shots + putts };
+        }
+        if (raw.gross > 0) {
+          return { shots: Math.max(1, raw.gross - 2), putts: Math.min(2, raw.gross - 1), par, gross: raw.gross };
+        }
+        return null;
+      }
+      const num = parseInt(raw, 10);
+      if (!Number.isNaN(num) && num > 0) {
+        return { shots: Math.max(1, num - 2), putts: Math.min(2, num - 1), par: defaultPar || 4, gross: num };
+      }
+      return null;
+    }
+
+    function getHolePar(hole) {
+      if (state.livePars[hole]) return state.livePars[hole];
+      for (const m of DEFAULT_MEMBERS) {
+        const cell = normalizeHoleCell(state.liveScores[m.id] && state.liveScores[m.id][hole]);
+        if (cell && cell.par) return cell.par;
+      }
+      return 4;
+    }
+
     function getLiveSummary() {
       const stats = computeMemberStats(state.rounds);
       const rows = stats.map((s) => {
         const holesObj = state.liveScores[s.id] || {};
-        let completed = 0, gross = 0;
+        let completed = 0, gross = 0, totalPutts = 0, gir = 0, bogeyOn = 0;
         for (let h = 1; h <= 18; h++) {
-          const val = parseInt(holesObj[h], 10);
-          if (!Number.isNaN(val) && val > 0) { completed += 1; gross += val; }
+          const cell = normalizeHoleCell(holesObj[h], 4);
+          if (cell) {
+            completed += 1;
+            gross += cell.gross;
+            totalPutts += cell.putts;
+            if (cell.shots <= cell.par - 2) gir += 1;
+            if (cell.shots <= cell.par - 1) bogeyOn += 1;
+          }
         }
         const proratedHd = completed > 0 ? (s.hd * completed) / 18 : 0;
         const net = completed > 0 ? gross - proratedHd : null;
-        return { ...s, completed, gross, proratedHd, net };
+        return { ...s, completed, gross, totalPutts, gir, bogeyOn, proratedHd, net };
       });
       rows.sort((a, b) => {
         if (a.net === null && b.net === null) return a.id - b.id;
@@ -982,6 +1048,15 @@
       return rows;
     }
 
+    function getDraftFor(memberId, hole) {
+      const key = `${memberId}-${hole}`;
+      if (state.liveDraft[key]) return state.liveDraft[key];
+      const saved = normalizeHoleCell(state.liveScores[memberId] && state.liveScores[memberId][hole], getHolePar(hole));
+      if (saved) return { shots: saved.shots, putts: saved.putts, par: saved.par, dirty: false, saved: true };
+      const par = getHolePar(hole);
+      return { shots: null, putts: null, par, dirty: false, saved: false };
+    }
+
     function renderLive() {
       const sel = document.getElementById('live-hole-select');
       if (sel.options.length === 0) {
@@ -990,6 +1065,14 @@
         sel.innerHTML = opts;
       }
       sel.value = String(state.liveHole);
+
+      const hole = state.liveHole;
+      const curPar = getHolePar(hole);
+      document.querySelectorAll('#live-par-buttons [data-set-par]').forEach((btn) => {
+        const p = parseInt(btn.getAttribute('data-set-par'), 10);
+        const active = p === curPar;
+        btn.className = `px-2.5 py-1.5 text-xs font-extrabold transition ${active ? 'bg-emerald-700 text-white' : 'bg-white text-emerald-900 hover:bg-emerald-50'}`;
+      });
 
       const rows = getLiveSummary();
       let rankCounter = 0;
@@ -1007,26 +1090,54 @@
             <td class="py-2.5 px-2.5 font-bold text-emerald-950">${r.display}</td>
             <td class="py-2.5 px-2.5 text-center text-slate-600">${r.completed}H</td>
             <td class="py-2.5 px-2.5 text-right text-slate-600">${r.hd}</td>
-            <td class="py-2.5 px-2.5 text-right font-bold text-slate-800">${r.completed > 0 ? r.gross : '-'}</td>
+            <td class="py-2.5 px-2.5 text-right font-bold text-slate-800">${r.completed > 0 ? r.gross : '-'}${r.completed > 0 ? `<span class="text-[10px] text-slate-400 ml-0.5">(${r.totalPutts}P)</span>` : ''}</td>
             <td class="py-2.5 px-2.5 text-right font-extrabold text-emerald-700">${r.net !== null ? r.net.toFixed(1) : '-'}</td>
           </tr>
         `;
       }).join('');
 
-      const hole = state.liveHole;
       const stats = computeMemberStats(state.rounds);
       document.getElementById('live-hole-cards').innerHTML = stats.map((s) => {
-        const currentVal = (state.liveScores[s.id] && state.liveScores[s.id][hole]) || '';
+        const d = getDraftFor(s.id, hole);
+        const hasVal = d.shots !== null && d.putts !== null;
+        const total = hasVal ? d.shots + d.putts : null;
+        const isGir = hasVal && d.shots <= curPar - 2;
+        const statusBadge = d.dirty
+          ? '<span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">未確定</span>'
+          : (d.saved
+            ? '<span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800">✓ 確定済</span>'
+            : '<span class="text-[10px] font-semibold text-slate-400">未入力</span>');
+        const girBadge = isGir ? '<span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-teal-100 text-teal-800">パーオン</span>' : '';
+
         return `
-          <div class="p-3.5 rounded-xl border border-emerald-200 bg-emerald-50/30 flex items-center justify-between gap-2">
-            <div>
-              <div class="font-extrabold text-emerald-950 text-sm">${s.display}</div>
-              <div class="text-[11px] text-slate-500">持ちHD: ${s.hd}</div>
+          <div class="p-3.5 rounded-xl border ${d.dirty ? 'border-amber-400 bg-amber-50/40' : (d.saved ? 'border-emerald-300 bg-emerald-50/35' : 'border-emerald-200 bg-white')} space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="w-3 h-3 rounded-full shrink-0" style="background-color:${s.color}"></span>
+                <span class="font-extrabold text-emerald-950 text-sm">${s.display}</span>
+                ${statusBadge}
+                ${girBadge}
+              </div>
+              <div class="text-xs font-extrabold ${total ? 'text-emerald-900' : 'text-slate-400'}">
+                計 <span class="text-base">${total !== null ? total : '-'}</span>
+              </div>
             </div>
-            <div class="flex items-center gap-1.5">
-              <button type="button" data-live-step="-1" data-live-member="${s.id}" class="w-9 h-9 rounded-lg bg-white border border-emerald-300 text-emerald-900 font-extrabold text-base hover:bg-emerald-100 active:scale-95 transition">-</button>
-              <input type="number" min="1" max="15" value="${currentVal}" placeholder="-" data-live-input="${s.id}" class="w-12 h-9 text-center rounded-lg border border-emerald-300 bg-white font-extrabold text-base text-emerald-950 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
-              <button type="button" data-live-step="1" data-live-member="${s.id}" class="w-9 h-9 rounded-lg bg-white border border-emerald-300 text-emerald-900 font-extrabold text-base hover:bg-emerald-100 active:scale-95 transition">+</button>
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5">
+                <span class="text-[11px] font-bold text-slate-600 w-10">ショット</span>
+                <button type="button" data-draft-field="shots" data-draft-step="-1" data-draft-member="${s.id}" class="w-8 h-8 rounded-lg bg-white border border-emerald-300 text-emerald-900 font-extrabold hover:bg-emerald-100 active:scale-95">-</button>
+                <span class="w-7 text-center font-extrabold text-base text-emerald-950">${d.shots !== null ? d.shots : '-'}</span>
+                <button type="button" data-draft-field="shots" data-draft-step="1" data-draft-member="${s.id}" class="w-8 h-8 rounded-lg bg-white border border-emerald-300 text-emerald-900 font-extrabold hover:bg-emerald-100 active:scale-95">+</button>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <span class="text-[11px] font-bold text-slate-600 w-9">パット</span>
+                <button type="button" data-draft-field="putts" data-draft-step="-1" data-draft-member="${s.id}" class="w-8 h-8 rounded-lg bg-white border border-sky-300 text-sky-900 font-extrabold hover:bg-sky-100 active:scale-95">-</button>
+                <span class="w-7 text-center font-extrabold text-base text-sky-950">${d.putts !== null ? d.putts : '-'}</span>
+                <button type="button" data-draft-field="putts" data-draft-step="1" data-draft-member="${s.id}" class="w-8 h-8 rounded-lg bg-white border border-sky-300 text-sky-900 font-extrabold hover:bg-sky-100 active:scale-95">+</button>
+              </div>
+              <button type="button" data-confirm-member="${s.id}" class="px-3 h-8 rounded-lg font-extrabold text-xs transition flex items-center gap-1 shrink-0 ${d.dirty ? 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm' : (d.saved ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200' : 'bg-slate-200 text-slate-500')}">
+                ✓ 確定
+              </button>
             </div>
           </div>
         `;
@@ -1160,7 +1271,7 @@
     function renderChart() {
       document.getElementById('chart-member-toggles').innerHTML = DEFAULT_MEMBERS.map((m) => {
         const active = state.visibleMembers.includes(m.id);
-        return `<button type="button" data-toggle-member="${m.id}" class="px-2.5 py-1 rounded-full text-xs font-bold border transition ${active ? 'border-transparent shadow-xs' : 'bg-white text-slate-500 border-slate-300'}" style="${active ? `background-color:${m.color};color:${m.textColor || '#ffffff'}` : ''}">${m.display}</button>`;
+        return `<button type="button" data-toggle-member="${m.id}" class="px-2.5 py-1 rounded-full text-xs font-bold border transition ${active ? 'text-white border-transparent shadow-xs' : 'bg-white text-slate-500 border-slate-300'}" style="${active ? `background-color:${m.color};color:${m.textColor || '#ffffff'}` : ''}">${m.display}</button>`;
       }).join('');
       const ctx = document.getElementById('score-trend-chart');
       if (!ctx || !window.Chart) return;
@@ -1199,7 +1310,10 @@
             course: r.course || r.month,
             category: 'No~Bogey倶楽部',
             gross: g,
-            putts: null,
+            putts: (r.details && r.details[memberId] && r.details[memberId].putts) ? r.details[memberId].putts : null,
+            gir: (r.details && r.details[memberId] && typeof r.details[memberId].gir === 'number') ? r.details[memberId].gir : null,
+            bogeyOn: (r.details && r.details[memberId] && typeof r.details[memberId].bogeyOn === 'number') ? r.details[memberId].bogeyOn : null,
+            holes: (r.details && r.details[memberId] && r.details[memberId].holes) ? r.details[memberId].holes : 18,
             memo: r.month + '例会',
             isClub: true
           });
@@ -1214,6 +1328,9 @@
             category: p.category || 'プライベート',
             gross: parseInt(p.gross, 10),
             putts: p.putts || null,
+            gir: (typeof p.gir === 'number' && !Number.isNaN(p.gir)) ? p.gir : null,
+            bogeyOn: null,
+            holes: 18,
             memo: p.memo || '',
             isClub: false
           });
@@ -1228,7 +1345,7 @@
       const pills = document.getElementById('personal-member-pills');
       pills.innerHTML = DEFAULT_MEMBERS.map((m) => {
         const active = m.id === state.selectedMemberId;
-        return `<button type="button" data-select-personal-member="${m.id}" class="px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold border transition ${active ? 'border-transparent shadow-sm' : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'}" style="${active ? `background-color:${m.color};color:${m.textColor || '#ffffff'}` : ''}">${m.display}</button>`;
+        return `<button type="button" data-select-personal-member="${m.id}" class="px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold border transition ${active ? 'text-white border-transparent shadow-sm' : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'}" style="${active ? `background-color:${m.color};color:${m.textColor || '#ffffff'}` : ''}">${m.display}</button>`;
       }).join('');
 
       const member = DEFAULT_MEMBERS.find((m) => m.id === state.selectedMemberId) || DEFAULT_MEMBERS[0];
@@ -1250,6 +1367,65 @@
       document.getElementById('p-kpi-best').textContent = bestObj ? bestObj.gross : '-';
       document.getElementById('p-kpi-best-sub').textContent = bestObj ? `${bestObj.date} ${bestObj.course}` : '-';
       document.getElementById('p-kpi-hd').textContent = officialStat ? officialStat.hd : '-';
+
+      // Analytics: GIR, Putts, Bogey-On (include both saved rounds & current live holes for this member)
+      let girSuccess = 0, girTotalHoles = 0;
+      let puttSum = 0, puttRounds = 0, puttHoles = 0;
+      let bogeySuccess = 0, bogeyTotalHoles = 0;
+
+      combined.forEach((r) => {
+        const hCount = r.holes || 18;
+        if (typeof r.gir === 'number') { girSuccess += r.gir; girTotalHoles += hCount; }
+        if (typeof r.bogeyOn === 'number') { bogeySuccess += r.bogeyOn; bogeyTotalHoles += hCount; }
+        if (typeof r.putts === 'number' && r.putts > 0) {
+          puttSum += r.putts;
+          puttRounds += 1;
+          puttHoles += hCount;
+        }
+      });
+
+      // Also include currently confirmed live holes for this member
+      const liveMemberHoles = state.liveScores[state.selectedMemberId] || {};
+      let liveH = 0, liveP = 0, liveG = 0, liveB = 0;
+      for (let h = 1; h <= 18; h++) {
+        const cell = normalizeHoleCell(liveMemberHoles[h], 4);
+        if (cell) {
+          liveH += 1; liveP += cell.putts;
+          if (cell.shots <= cell.par - 2) liveG += 1;
+          if (cell.shots <= cell.par - 1) liveB += 1;
+        }
+      }
+      if (liveH > 0) {
+        girSuccess += liveG; girTotalHoles += liveH;
+        bogeySuccess += liveB; bogeyTotalHoles += liveH;
+        puttSum += liveP; puttHoles += liveH;
+      }
+
+      if (girTotalHoles > 0) {
+        document.getElementById('p-ana-gir').textContent = ((girSuccess / girTotalHoles) * 100).toFixed(1) + '%';
+        document.getElementById('p-ana-gir-sub').textContent = `${girSuccess} / ${girTotalHoles}H`;
+      } else {
+        document.getElementById('p-ana-gir').textContent = '-';
+        document.getElementById('p-ana-gir-sub').textContent = '詳細入力で自動集計';
+      }
+
+      if (puttHoles > 0) {
+        const per18 = ((puttSum / puttHoles) * 18).toFixed(1);
+        const perH = (puttSum / puttHoles).toFixed(2);
+        document.getElementById('p-ana-putts').textContent = per18;
+        document.getElementById('p-ana-putts-sub').textContent = `18H換算 (1H平均 ${perH}P)`;
+      } else {
+        document.getElementById('p-ana-putts').textContent = '-';
+        document.getElementById('p-ana-putts-sub').textContent = 'パット入力で自動集計';
+      }
+
+      if (bogeyTotalHoles > 0) {
+        document.getElementById('p-ana-bogey').textContent = ((bogeySuccess / bogeyTotalHoles) * 100).toFixed(1) + '%';
+        document.getElementById('p-ana-bogey-sub').textContent = `${bogeySuccess} / ${bogeyTotalHoles}H`;
+      } else {
+        document.getElementById('p-ana-bogey').textContent = '-';
+        document.getElementById('p-ana-bogey-sub').textContent = 'ライブ入力で自動集計';
+      }
 
       const tbody = document.getElementById('personal-history-tbody');
       if (combined.length === 0) {
@@ -1310,7 +1486,7 @@
       document.getElementById('member-cards-grid').innerHTML = stats.map((s) => `
         <div class="bg-white rounded-2xl p-4 border border-emerald-100 card-shadow flex items-center justify-between gap-3">
           <div class="flex items-center gap-3">
-            <div class="w-11 h-11 rounded-full flex items-center justify-center text-white font-extrabold text-sm shadow-sm" style="background-color:${s.color};color:${s.textColor || '#ffffff'}">${s.display.slice(0, 1)}</div>
+            <div class="w-11 h-11 rounded-full flex items-center justify-center font-extrabold text-sm shadow-sm" style="background-color:${s.color};color:${s.textColor || '#ffffff'}">${s.display.slice(0, 1)}</div>
             <div>
               <div class="font-extrabold text-emerald-950">${s.display}</div>
               <div class="text-xs text-slate-500">${s.note} ・ 出場 ${s.count}回</div>
@@ -1419,39 +1595,72 @@
         renderLive();
       });
 
-      document.getElementById('live-hole-cards').addEventListener('click', (e) => {
-        const btn = e.target.closest('[data-live-step]');
+      document.getElementById('live-par-buttons').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-set-par]');
         if (!btn) return;
-        const mId = parseInt(btn.getAttribute('data-live-member'), 10);
-        const step = parseInt(btn.getAttribute('data-live-step'), 10);
-        if (!state.liveScores[mId]) state.liveScores[mId] = {};
-        const cur = parseInt(state.liveScores[mId][state.liveHole], 10);
-        const next = Number.isNaN(cur) ? (step > 0 ? 4 : 3) : Math.min(15, Math.max(1, cur + step));
-        state.liveScores[mId][state.liveHole] = next;
+        const par = parseInt(btn.getAttribute('data-set-par'), 10) || 4;
+        state.livePars[state.liveHole] = par;
+        // Also update par in active drafts for this hole
+        DEFAULT_MEMBERS.forEach((m) => {
+          const key = `${m.id}-${state.liveHole}`;
+          if (state.liveDraft[key]) state.liveDraft[key].par = par;
+        });
         renderLive();
-        pushHoleScore(mId, state.liveHole, next);
       });
 
-      document.getElementById('live-hole-cards').addEventListener('input', (e) => {
-        const inp = e.target.closest('[data-live-input]');
-        if (!inp) return;
-        const mId = parseInt(inp.getAttribute('data-live-input'), 10);
-        if (!state.liveScores[mId]) state.liveScores[mId] = {};
-        const val = parseInt(inp.value, 10);
-        if (Number.isNaN(val) || val <= 0) {
-          delete state.liveScores[mId][state.liveHole];
+      document.getElementById('live-hole-cards').addEventListener('click', (e) => {
+        const stepBtn = e.target.closest('[data-draft-step]');
+        if (stepBtn) {
+          const mId = parseInt(stepBtn.getAttribute('data-draft-member'), 10);
+          const field = stepBtn.getAttribute('data-draft-field');
+          const step = parseInt(stepBtn.getAttribute('data-draft-step'), 10);
+          const hole = state.liveHole;
+          const par = getHolePar(hole);
+          const cur = getDraftFor(mId, hole);
+          const next = {
+            shots: cur.shots === null ? Math.max(1, par - 2) : cur.shots,
+            putts: cur.putts === null ? 2 : cur.putts,
+            par,
+            dirty: true,
+            saved: cur.saved
+          };
+          if (cur[field] !== null) {
+            if (field === 'shots') next.shots = Math.min(12, Math.max(1, cur.shots + step));
+            if (field === 'putts') next.putts = Math.min(8, Math.max(0, cur.putts + step));
+          }
+          state.liveDraft[`${mId}-${hole}`] = next;
           renderLive();
-          pushHoleScore(mId, state.liveHole, '');
-        } else {
-          const clamped = Math.min(15, val);
-          state.liveScores[mId][state.liveHole] = clamped;
+          return;
+        }
+
+        const confirmBtn = e.target.closest('[data-confirm-member]');
+        if (confirmBtn) {
+          const mId = parseInt(confirmBtn.getAttribute('data-confirm-member'), 10);
+          const hole = state.liveHole;
+          const par = getHolePar(hole);
+          const d = getDraftFor(mId, hole);
+          if (d.shots === null || d.putts === null) {
+            showToast('先にショットとパットを入力してください');
+            return;
+          }
+          const confirmed = { shots: d.shots, putts: d.putts, par, gross: d.shots + d.putts };
+          if (!state.liveScores[mId]) state.liveScores[mId] = {};
+          state.liveScores[mId][hole] = confirmed;
+          delete state.liveDraft[`${mId}-${hole}`];
+          state.pendingSaves += 1;
+          saveLocalState();
           renderLive();
-          pushHoleScore(mId, state.liveHole, clamped);
+          postToServer({ action: 'saveLiveHoleScore', memberId: mId, hole, entry: confirmed }).finally(() => {
+            state.pendingSaves = Math.max(0, state.pendingSaves - 1);
+          });
+          const member = DEFAULT_MEMBERS.find((m) => m.id === mId);
+          showToast(`${member ? member.display : ''} ${hole}H（計${confirmed.gross} / ${confirmed.shots}オン${confirmed.putts}P）を確定しました`);
         }
       });
 
       document.getElementById('reset-live-btn').addEventListener('click', () => {
         state.liveScores = {};
+        state.liveDraft = {};
         state.liveHole = 1;
         saveLocalState();
         renderLive();
@@ -1476,7 +1685,8 @@
         const rows = getLiveSummary();
         const scores = {};
         let hasAny = false;
-        rows.forEach((r) => { if (r.completed > 0) { scores[r.id] = r.gross; hasAny = true; } });
+        const details = {};
+        rows.forEach((r) => { if (r.completed > 0) { scores[r.id] = r.gross; details[r.id] = { putts: r.totalPutts, gir: r.gir, bogeyOn: r.bogeyOn, holes: r.completed }; hasAny = true; } });
         if (!hasAny) { showToast('確定するスコアが入力されていません'); return; }
         const dt = state.nextRound.date || '2026-12-13';
         const mNum = parseInt(dt.split('-')[1], 10);
@@ -1486,10 +1696,12 @@
           date: dt,
           course: state.nextRound.course || '月例コンペ',
           scores,
-          guests: []
+          guests: [],
+          details
         };
         state.rounds.push(newRound);
         state.liveScores = {};
+        state.liveDraft = {};
         state.liveHole = 1;
         saveLocalState();
         postToServer({ action: 'saveNewRound', roundObj: newRound, clearLive: true });
@@ -1580,6 +1792,7 @@
         const category = document.getElementById('p-category').value;
         const gross = parseInt(document.getElementById('p-gross').value, 10);
         const puttsRaw = parseInt(document.getElementById('p-putts').value, 10);
+        const girRaw = parseInt(document.getElementById('p-gir').value, 10);
         const memo = document.getElementById('p-memo').value.trim();
         if (!course || Number.isNaN(gross) || gross <= 0) {
           showToast('ゴルフ場名とグロススコアを入力してください');
@@ -1593,6 +1806,7 @@
           category,
           gross,
           putts: Number.isNaN(puttsRaw) ? null : puttsRaw,
+          gir: Number.isNaN(girRaw) ? null : girRaw,
           memo
         };
         state.personalRounds.push(entry);
@@ -1601,6 +1815,7 @@
         document.getElementById('p-course').value = '';
         document.getElementById('p-gross').value = '';
         document.getElementById('p-putts').value = '';
+        document.getElementById('p-gir').value = '';
         document.getElementById('p-memo').value = '';
         renderPersonal();
         showToast('マイスコアに追加しました');
