@@ -408,12 +408,12 @@
           <table class="w-full text-xs sm:text-sm text-left">
             <thead>
               <tr class="border-b border-emerald-200 bg-emerald-50 text-emerald-900">
-                <th class="py-2 px-2.5 rounded-tl-lg">順位</th>
-                <th class="py-2 px-2.5">メンバー</th>
-                <th class="py-2 px-2.5 text-center">消化H</th>
-                <th class="py-2 px-2.5 text-right">持ちHD</th>
-                <th class="py-2 px-2.5 text-right">グロス</th>
-                <th class="py-2 px-2.5 text-right rounded-tr-lg">現在NET</th>
+                <th class="py-2 px-1.5 whitespace-nowrap rounded-tl-lg">順位</th>
+                <th class="py-2 px-1.5 whitespace-nowrap">メンバー</th>
+                <th class="py-2 px-1.5 whitespace-nowrap text-center">消化H</th>
+                <th class="py-2 px-1.5 whitespace-nowrap text-right">持ちHD</th>
+                <th class="py-2 px-1.5 whitespace-nowrap text-right">グロス</th>
+                <th class="py-2 px-1.5 whitespace-nowrap text-right rounded-tr-lg">現在NET</th>
               </tr>
             </thead>
             <tbody id="live-leaderboard-tbody" class="divide-y divide-emerald-100"></tbody>
@@ -1677,12 +1677,12 @@
         }
         return `
           <tr class="hover:bg-emerald-50/40">
-            <td class="py-2.5 px-2.5">${rankBadge}</td>
-            <td class="py-2.5 px-2.5 font-bold text-emerald-950">${memberDisplay(r.id)}</td>
-            <td class="py-2.5 px-2.5 text-center text-slate-600">${r.completed}H</td>
-            <td class="py-2.5 px-2.5 text-right text-slate-600">${state.liveMode === 'private' ? (r.hasHd ? r.hd : '−') : r.hd}</td>
-            <td class="py-2.5 px-2.5 text-right font-bold text-slate-800">${r.completed > 0 ? r.gross : '-'}${r.completed > 0 ? `<span class="text-[10px] text-slate-400 ml-0.5">(${r.totalPutts}P)</span>` : ''}</td>
-            <td class="py-2.5 px-2.5 text-right font-extrabold text-emerald-700">${state.liveMode === 'private' ? (r.hasHd && r.net !== null ? r.net.toFixed(1) : '−') : (r.net !== null ? r.net.toFixed(1) : '-')}</td>
+            <td class="py-2.5 px-1.5 whitespace-nowrap">${rankBadge}</td>
+            <td class="py-2.5 px-1.5 font-bold text-emerald-950 whitespace-nowrap">${memberDisplay(r.id).replace(/[ 　]/g, '')}</td>
+            <td class="py-2.5 px-1.5 whitespace-nowrap text-center text-slate-600">${r.completed}H</td>
+            <td class="py-2.5 px-1.5 whitespace-nowrap text-right text-slate-600">${state.liveMode === 'private' ? (r.hasHd ? r.hd : '−') : r.hd}</td>
+            <td class="py-2.5 px-1.5 whitespace-nowrap text-right font-bold text-slate-800">${r.completed > 0 ? r.gross : '-'}${r.completed > 0 ? `<span class="text-[10px] text-slate-400 ml-0.5">(${r.totalPutts}P)</span>` : ''}</td>
+            <td class="py-2.5 px-1.5 whitespace-nowrap text-right font-extrabold text-emerald-700">${state.liveMode === 'private' ? (r.hasHd && r.net !== null ? r.net.toFixed(1) : '−') : (r.net !== null ? r.net.toFixed(1) : '-')}</td>
           </tr>
         `;
       }).join('');
