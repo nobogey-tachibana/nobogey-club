@@ -1083,6 +1083,20 @@
       return 'none';
     }
 
+    const OLYMPIC_RANK_KEYS = ['dia', 'gold', 'silver', 'bronze', 'iron'];
+
+    function medalsOf(memberId, hole) {
+      const v = state.liveMedals[`${memberId}-${hole}`];
+      if (!v) return [];
+      return Array.isArray(v) ? v : [v];
+    }
+
+    function setMedals(memberId, hole, list) {
+      const k = `${memberId}-${hole}`;
+      if (!list || list.length === 0) delete state.liveMedals[k];
+      else state.liveMedals[k] = list;
+    }
+
     function olympicBalances() {
       const bal = {};
       liveMembers().forEach((m) => { bal[m.id] = 0; });
@@ -1094,12 +1108,13 @@
       Object.keys(groups).forEach((g) => {
         const ids = groups[g];
         for (let h = 1; h <= 18; h++) {
-          const winners = ids.filter((id) => state.liveMedals[`${id}-${h}`]);
-          if (winners.length === 0) continue;
-          winners.forEach((w) => {
-            const amt = MEDAL_DEFS[state.liveMedals[`${w}-${h}`]].amt;
-            bal[w] += amt * (ids.length - 1);
-            ids.forEach((id) => { if (id !== w) bal[id] -= amt; });
+          ids.forEach((w) => {
+            medalsOf(w, h).forEach((key) => {
+              const def = MEDAL_DEFS[key];
+              if (!def) return;
+              bal[w] += def.amt * (ids.length - 1);
+              ids.forEach((id) => { if (id !== w) bal[id] -= def.amt; });
+            });
           });
         }
       });
@@ -1151,12 +1166,12 @@
     }
 
     function medalRowHtml(memberId, hole) {
-      const cur = state.liveMedals[`${memberId}-${hole}`];
+      const cur = medalsOf(memberId, hole);
       const defs = [['dia', 'ダイヤ', 'bg-sky-500'], ['gold', '金', 'bg-amber-400'], ['silver', '銀', 'bg-slate-400'], ['bronze', '銅', 'bg-orange-400'], ['iron', '鉄', 'bg-slate-600'], ['suna', '砂1', 'bg-amber-700'], ['sao', '竿1', 'bg-teal-600']];
       let h = '<span class="text-[10px] font-bold text-slate-500">五輪</span>';
       defs.forEach(([key, label, color]) => {
         if (key === 'suna') h += '<span class="w-2.5 shrink-0"></span>';
-        const on = cur === key;
+        const on = cur.includes(key);
         h += `<button type="button" data-medal="${key}" data-medal-member="${memberId}" class="px-2 py-1 rounded-lg text-[10px] font-extrabold transition ${on ? `${color} text-white shadow-sm` : 'bg-white border border-slate-300 text-slate-500'}">${label}</button>`;
       });
       const at = holeAwardType(hole);
@@ -2381,8 +2396,15 @@
           const mId = parseInt(medalBtn.getAttribute('data-medal-member'), 10);
           const key = medalBtn.getAttribute('data-medal');
           const k = `${mId}-${state.liveHole}`;
-          if (state.liveMedals[k] === key) delete state.liveMedals[k];
-          else state.liveMedals[k] = key;
+          const curList = medalsOf(mId, state.liveHole);
+          let nextList;
+          if (OLYMPIC_RANK_KEYS.includes(key)) {
+            nextList = curList.filter((x) => !OLYMPIC_RANK_KEYS.includes(x));
+            if (!curList.includes(key)) nextList.push(key);
+          } else {
+            nextList = curList.includes(key) ? curList.filter((x) => x !== key) : [...curList, key];
+          }
+          setMedals(mId, state.liveHole, nextList);
           saveLocalState();
           renderLive();
           return;
