@@ -1076,7 +1076,7 @@
       if (Array.isArray(data.rounds) && data.rounds.length > 0) state.rounds = data.rounds;
       if (data.nextRound) state.nextRound = Object.assign({}, DEFAULT_NEXT_ROUND, data.nextRound);
       if (state.liveMode === 'club' && data.liveScores && typeof data.liveScores === 'object') state.liveScores = data.liveScores;
-      if (Array.isArray(data.personalRounds)) state.personalRounds = data.personalRounds;
+      // personal rounds are stored on each device only (never loaded from the server)
       saveLocalState();
       setSyncStatus(data.updatedAt ? `同期済 ${data.updatedAt}` : '同期済');
       renderActiveTab();
@@ -1099,6 +1099,7 @@
     }
 
     async function postToServer(payload) {
+      if (payload && ['savePersonalRound', 'deletePersonalRound'].includes(payload.action)) return;
       if (state.liveMode === 'private' && payload && ['saveLiveHoleScore', 'clearLiveScores', 'saveNewRound'].includes(payload.action)) return;
       if (!state.gasUrl) return;
       setSyncStatus('保存中...');
