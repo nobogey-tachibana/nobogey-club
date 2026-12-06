@@ -41,6 +41,15 @@
       box-shadow: 0 4px 16px rgba(20, 83, 45, 0.06);
     }
   </style>
+  <style id="readability-boost">
+    .text-\[10px\] { font-size: 12.5px !important; }
+    .text-\[11px\] { font-size: 14px !important; }
+    .text-xs { font-size: 14.5px !important; line-height: 1.5 !important; }
+    .text-sm { font-size: 16.5px !important; line-height: 1.55 !important; }
+    .text-base { font-size: 18px !important; }
+    .text-lg { font-size: 20px !important; }
+    select, input, textarea { font-size: 16px !important; }
+  </style>
 </head>
 <body class="min-h-screen flex flex-col">
   <!-- Header -->
@@ -288,6 +297,18 @@
             <input type="text" id="p-live-course" list="course-list" placeholder="ゴルフ場名（例：メイフラワーゴルフクラブ）" class="flex-1 min-w-0 rounded-lg border border-emerald-200 px-2 py-1.5 text-xs font-bold text-emerald-950 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
             <datalist id="course-list"></datalist>
           </div>
+          <div class="flex justify-end">
+            <button type="button" id="open-guest-btn" class="px-3 py-1.5 rounded-lg bg-emerald-700 text-white text-xs font-extrabold shadow-sm">＋ メンバー登録</button>
+          </div>
+          <div id="guest-panel" class="hidden rounded-xl border border-emerald-200 bg-emerald-50/60 p-3 space-y-2">
+            <div class="text-[11px] font-bold text-slate-600">ゲストを登録（この端末だけに保存されます）</div>
+            <div class="flex items-center gap-2">
+              <input type="text" id="g-name" placeholder="名前" class="flex-1 min-w-0 rounded-lg border border-emerald-200 px-2 py-1.5 text-xs font-bold text-emerald-950 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              <input type="number" id="g-hd" placeholder="ハンデ（任意）" min="0" max="72" class="w-28 shrink-0 rounded-lg border border-emerald-200 px-2 py-1.5 text-xs font-bold text-emerald-950 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              <button type="button" id="g-add" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-extrabold shrink-0">登録</button>
+            </div>
+            <div id="g-list" class="space-y-1"></div>
+          </div>
           <div>
             <div class="text-[11px] font-bold text-slate-600 mb-1.5">参加者（名前は自由に書き換えられます）</div>
             <div id="p-live-players" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
@@ -350,9 +371,6 @@
               <i data-lucide="smartphone" class="w-4 h-4 text-emerald-600"></i>
               ホール別入力（ショット ＋ パット → ✓確定）
             </h3>
-            <p class="text-[11px] text-slate-500 mt-0.5">
-              数字を選んで緑の「✓ 確定」を押すまで送信されないため、入力中に数値が戻ることはありません。
-            </p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <select id="live-hole-select" class="rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-sm font-extrabold text-emerald-950 focus:outline-none focus:ring-2 focus:ring-emerald-500"></select>
@@ -368,6 +386,7 @@
         </div>
 
         <div id="live-hole-info" class="text-[11px] sm:text-xs text-slate-600 leading-relaxed"></div>
+        <div id="live-green-box" class="mt-1.5"></div>
         <div id="live-award-override" class="flex flex-wrap gap-1.5"></div>
 
         <div id="live-hole-cards" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
@@ -763,6 +782,26 @@
           '短いミドル。グリーン手前の深いバンカーに注意。2打目の距離感が鍵。',
           'グリーンは左傾斜。右の深いグラスバンカーを避けて正確に。',
           '軽い打ちおろし。左の林は脱出が難しい。グリーン手前の池にも注意。'
+        ],
+        greens: [
+          '縦長で右傾斜。ボールは右へ切れやすいので、ピンの左側に付けると楽。',
+          '広めで素直なグリーン。センターにのせて距離感勝負で十分。',
+          '右側に池が近いグリーン。ピンを攻めすぎず、センター寄せが安全。',
+          'センター狙いが基本。ピンの位置をよく見て、段違いにならないように。',
+          'アンジュレーションが大きく、のせてからが大変。ピンの下側に付けたい。',
+          '周りも油断できないグリーン。無理に攻めずセンターにのせてパット勝負。',
+          'のせることが第一のホール。センターにのれば十分チャンスになる。',
+          '2段グリーン。ピンの段にのせないと長いパットが残るので段を確認。',
+          'グリーン左手前に池。攻めるなら右めから。パットは距離感優先で。',
+          'グリーンは右側。右奥のピンは難所なので、センターから左で勝負したい。',
+          'グリーン左手前に池があるので、のせる位置は右めが安全。',
+          '横長の2段グリーン。ピンの段と左右を間違えると3パット圏内。',
+          '距離のあるホールのグリーン。のせたら寄せる意識で距離感を大切に。',
+          '傾斜の強いグリーン。ピンの下側に付けたい。上からのパットは速くて難しい。',
+          '池に向かってかなり速い。池方向の下りは要注意、逆方向はしっかり打つ。',
+          '一番やさしいホールのグリーン。ピンの下側からバーディを狙える。',
+          '左傾斜で池に向かって速い。池側へのパットは軽く、逆方向はしっかりめに。',
+          '傾斜の強いグリーン。ピンの上に付けると速いパットが残るので下側に。'
         ]
       }
     ];
@@ -814,7 +853,7 @@
     }
 
     function liveMembers() {
-      if (state.liveMode === 'private') return DEFAULT_MEMBERS.filter((m) => state.liveActive.includes(m.id));
+      if (state.liveMode === 'private') return allPlayerDefs().filter((m) => state.liveActive.includes(m.id));
       return DEFAULT_MEMBERS;
     }
 
@@ -836,22 +875,54 @@
       if (courseInput && document.activeElement !== courseInput) courseInput.value = state.liveCourseName || '';
       const list = document.getElementById('course-list');
       if (list && list.options.length === 0) list.innerHTML = KNOWN_COURSES.map((c) => `<option value="${c}"></option>`).join('');
+      renderGuestList();
       const playersEl = document.getElementById('p-live-players');
       if (playersEl && isPrivate && !playersEl.contains(document.activeElement)) {
-        playersEl.innerHTML = DEFAULT_MEMBERS.map((m) => {
+        playersEl.innerHTML = allPlayerDefs().map((m) => {
           const active = state.liveActive.includes(m.id);
-          const val = (state.liveNames[m.id] || m.display).replace(/"/g, '&quot;');
+          const isGuest = m.id >= 101;
+          const val = (isGuest ? m.display : (state.liveNames[m.id] || m.display)).replace(/"/g, '&quot;');
+          const hdBadge = isGuest && privateHdOf(m.id) !== null ? `<span class="text-[10px] font-bold text-slate-500 shrink-0">HD${privateHdOf(m.id)}</span>` : '';
           return `<div class="flex items-center gap-2">
             <input type="checkbox" data-p-active="${m.id}" ${active ? 'checked' : ''} class="w-4 h-4 accent-emerald-600" />
             <span class="w-3 h-3 rounded-full shrink-0" style="background-color:${m.color}"></span>
-            <input type="text" data-p-name="${m.id}" value="${val}" class="flex-1 min-w-0 rounded-lg border border-emerald-200 px-2 py-1 text-xs font-bold text-emerald-950 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            <input type="text" ${isGuest ? `data-g-name="${m.id}"` : `data-p-name="${m.id}"`} value="${val}" class="flex-1 min-w-0 rounded-lg border border-emerald-200 px-2 py-1 text-xs font-bold text-emerald-950 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            ${hdBadge}
           </div>`;
         }).join('');
       }
     }
 
+    function allPlayerDefs() {
+      const guests = (state.guestMembers || []).map((g) => ({ id: g.id, display: g.name, name: g.name, color: g.color }));
+      return [...DEFAULT_MEMBERS, ...guests];
+    }
+
+    function privateHdOf(id) {
+      const g = (state.guestMembers || []).find((x) => x.id === id);
+      if (!g) return null;
+      return (g.hd === null || g.hd === undefined || g.hd === '') ? null : Number(g.hd);
+    }
+
+    function liveSummaryStats() {
+      if (state.liveMode !== 'private') return computeMemberStats(state.rounds);
+      return allPlayerDefs().map((d) => {
+        const hd = privateHdOf(d.id);
+        return { ...d, count: 0, total: 0, avgGross: '-', best: '-', bestMonth: '', hd: hd || 0, hasHd: hd !== null };
+      });
+    }
+
+    function renderGuestList() {
+      const el = document.getElementById('g-list');
+      if (!el) return;
+      if (!state.guestMembers.length) { el.innerHTML = '<div class="text-[11px] text-slate-400">まだ登録はありません</div>'; return; }
+      el.innerHTML = state.guestMembers.map((g) => `<div class="flex items-center gap-2 text-xs"><span class="w-3 h-3 rounded-full shrink-0" style="background-color:${g.color}"></span><span class="font-bold text-emerald-950">${String(g.name).replace(/</g, '&lt;')}</span><span class="text-slate-500">${privateHdOf(g.id) !== null ? `HD ${privateHdOf(g.id)}` : 'ハンデなし'}</span><button type="button" data-g-del="${g.id}" class="ml-auto px-2 py-0.5 rounded-md bg-white border border-slate-300 text-slate-500 font-bold">削除</button></div>`).join('');
+    }
+
     function memberDisplay(id) {
       if (state.liveNames && state.liveNames[id]) return state.liveNames[id];
+      const g = (state.guestMembers || []).find((x) => x.id === id);
+      if (g) return g.name;
       const m = DEFAULT_MEMBERS.find((x) => x.id === id);
       return m ? m.display : '';
     }
@@ -982,6 +1053,16 @@
       if (at === 'drakon') text += ` ／ 🏆ドラコン対象${aw.drakon ? `：${memberDisplay(aw.drakon)}` : ''}`;
       if (at === 'near') text += ` ／ 🎯ニアピン対象${aw.near ? `：${memberDisplay(aw.near)}` : ''}`;
       infoEl.textContent = text;
+      const gEl = document.getElementById('live-green-box');
+      if (gEl) {
+        if (cd && cd.greens) {
+          gEl.innerHTML = `<button type="button" data-green-toggle class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition ${state.showGreen ? 'bg-emerald-700 text-white' : 'bg-white border border-emerald-300 text-emerald-800'}">グリーン攻略 ${state.showGreen ? '▴' : '▾'}</button>` + (state.showGreen ? `<div class="mt-1.5 rounded-lg bg-emerald-50 border border-emerald-200 px-2.5 py-2 text-[11px] sm:text-xs font-bold text-emerald-950 leading-relaxed"><span id="live-green-text"></span></div>` : '');
+          const gt = document.getElementById('live-green-text');
+          if (gt) gt.textContent = cd.greens[hole - 1];
+        } else {
+          gEl.innerHTML = '';
+        }
+      }
       const ovEl = document.getElementById('live-award-override');
       if (ovEl) {
         const cur = state.liveAwardOverride[hole] || 'auto';
@@ -1035,6 +1116,9 @@
       liveActive: [1, 2, 3, 4, 5, 6],
       liveCourseName: '',
       modeBoxes: null,
+      guestMembers: [],
+      guestSeq: 101,
+      showGreen: false,
       pendingSaves: 0,
       personalRounds: [],
       selectedMemberId: 3,
@@ -1083,7 +1167,7 @@
     }
 
     async function syncFromServer(quiet) {
-      if (state.liveMode === 'private') { if (!quiet) setSyncStatus('プライベート（同期なし）'); return; }
+      if (state.liveMode === 'private') { if (!quiet) { setSyncStatus('プライベート（同期なし）'); showToast('プライベートは同期しません。この端末の中だけに保存されています'); } return; }
       if (!state.gasUrl || isSyncing || (quiet && state.pendingSaves > 0)) return;
       isSyncing = true;
       if (!quiet) setSyncStatus('同期中...');
@@ -1124,6 +1208,8 @@
           const parsed = JSON.parse(raw);
           if (Array.isArray(parsed.rounds) && parsed.rounds.length > 0) state.rounds = parsed.rounds;
           if (parsed.nextRound) state.nextRound = Object.assign({}, DEFAULT_NEXT_ROUND, parsed.nextRound);
+          if (Array.isArray(parsed.guestMembers)) state.guestMembers = parsed.guestMembers;
+          if (typeof parsed.guestSeq === 'number' && parsed.guestSeq >= 101) state.guestSeq = parsed.guestSeq;
           if (parsed.modeBoxes && typeof parsed.modeBoxes === 'object' && parsed.modeBoxes.club && parsed.modeBoxes.private) {
             state.modeBoxes = parsed.modeBoxes;
             state.liveMode = parsed.liveMode === 'private' ? 'private' : 'club';
@@ -1151,7 +1237,9 @@
           nextRound: state.nextRound,
           liveMode: state.liveMode,
           modeBoxes: state.modeBoxes,
-          personalRounds: state.personalRounds
+          personalRounds: state.personalRounds,
+          guestMembers: state.guestMembers,
+          guestSeq: state.guestSeq
         }));
       } catch (e) {}
     }
@@ -1350,7 +1438,7 @@
     }
 
     function getLiveSummary() {
-      const stats = computeMemberStats(state.rounds);
+      const stats = liveSummaryStats();
       const rows = stats.map((s) => {
         const holesObj = state.liveScores[s.id] || {};
         let completed = 0, gross = 0, totalPutts = 0, gir = 0, bogeyOn = 0;
@@ -1407,7 +1495,7 @@
       });
 
       const rows = state.liveMode === 'private'
-        ? [...getLiveSummary()].filter((r) => state.liveActive.includes(r.id)).sort((a, b) => (b.completed - a.completed) || (a.gross - b.gross) || (a.id - b.id))
+        ? [...getLiveSummary()].filter((r) => state.liveActive.includes(r.id)).sort((a, b) => (b.completed - a.completed) || ((a.net === null ? 9999 : a.net) - (b.net === null ? 9999 : b.net)) || (a.gross - b.gross) || (a.id - b.id))
         : getLiveSummary();
       let rankCounter = 0;
       document.getElementById('live-leaderboard-tbody').innerHTML = rows.map((r) => {
@@ -1423,14 +1511,14 @@
             <td class="py-2.5 px-2.5">${rankBadge}</td>
             <td class="py-2.5 px-2.5 font-bold text-emerald-950">${memberDisplay(r.id)}</td>
             <td class="py-2.5 px-2.5 text-center text-slate-600">${r.completed}H</td>
-            <td class="py-2.5 px-2.5 text-right text-slate-600">${state.liveMode === 'private' ? '−' : r.hd}</td>
+            <td class="py-2.5 px-2.5 text-right text-slate-600">${state.liveMode === 'private' ? (r.hasHd ? r.hd : '−') : r.hd}</td>
             <td class="py-2.5 px-2.5 text-right font-bold text-slate-800">${r.completed > 0 ? r.gross : '-'}${r.completed > 0 ? `<span class="text-[10px] text-slate-400 ml-0.5">(${r.totalPutts}P)</span>` : ''}</td>
-            <td class="py-2.5 px-2.5 text-right font-extrabold text-emerald-700">${state.liveMode === 'private' ? '−' : (r.net !== null ? r.net.toFixed(1) : '-')}</td>
+            <td class="py-2.5 px-2.5 text-right font-extrabold text-emerald-700">${state.liveMode === 'private' ? (r.hasHd && r.net !== null ? r.net.toFixed(1) : '−') : (r.net !== null ? r.net.toFixed(1) : '-')}</td>
           </tr>
         `;
       }).join('');
 
-      const stats = computeMemberStats(state.rounds).filter((s) => state.liveMode !== 'private' || state.liveActive.includes(s.id));
+      const stats = liveSummaryStats().filter((s) => state.liveMode !== 'private' || state.liveActive.includes(s.id));
       const olyBal = olympicBalances();
       const olyActive = Object.keys(state.liveMedals).length > 0;
       renderHoleInfo(hole, curPar);
@@ -1964,6 +2052,13 @@
       const pPlayers = document.getElementById('p-live-players');
       if (pPlayers) {
         pPlayers.addEventListener('change', (e) => {
+          const gName = e.target.closest('[data-g-name]');
+          if (gName) {
+            const gid = parseInt(gName.getAttribute('data-g-name'), 10);
+            const g = state.guestMembers.find((x) => x.id === gid);
+            if (g && gName.value.trim()) { g.name = gName.value.trim(); saveLocalState(); renderLive(); }
+            return;
+          }
           const nameInput = e.target.closest('[data-p-name]');
           if (nameInput) {
             const id = parseInt(nameInput.getAttribute('data-p-name'), 10);
@@ -1987,6 +2082,53 @@
           }
         });
       }
+
+      const openGuestBtn = document.getElementById('open-guest-btn');
+      if (openGuestBtn) openGuestBtn.addEventListener('click', () => {
+        document.getElementById('guest-panel').classList.toggle('hidden');
+        renderGuestList();
+      });
+
+      const gAdd = document.getElementById('g-add');
+      if (gAdd) gAdd.addEventListener('click', () => {
+        const nameEl = document.getElementById('g-name');
+        const hdEl = document.getElementById('g-hd');
+        const name = nameEl.value.trim();
+        if (!name) { showToast('名前を入力してください'); return; }
+        const hdRaw = hdEl.value.trim();
+        const hd = hdRaw === '' ? null : Math.max(0, Math.min(72, parseInt(hdRaw, 10) || 0));
+        const id = state.guestSeq++;
+        const colors = ['#0ea5e9', '#f43f5e', '#84cc16', '#f97316', '#6366f1', '#14b8a6', '#a855f7', '#78716c'];
+        state.guestMembers.push({ id, name, hd, color: colors[(id - 101) % colors.length] });
+        if (!state.liveActive.includes(id)) state.liveActive.push(id);
+        if (!state.liveGroups[id]) state.liveGroups[id] = 'A';
+        nameEl.value = '';
+        hdEl.value = '';
+        saveLocalState();
+        renderGuestList();
+        renderLive();
+        showToast(`${name}さんを登録しました`);
+      });
+
+      const gList = document.getElementById('g-list');
+      if (gList) gList.addEventListener('click', (e) => {
+        const del = e.target.closest('[data-g-del]');
+        if (!del) return;
+        const gid = parseInt(del.getAttribute('data-g-del'), 10);
+        state.guestMembers = state.guestMembers.filter((x) => x.id !== gid);
+        state.liveActive = state.liveActive.filter((x) => x !== gid);
+        delete state.liveGroups[gid];
+        saveLocalState();
+        renderGuestList();
+        renderLive();
+      });
+
+      const greenBox = document.getElementById('live-green-box');
+      if (greenBox) greenBox.addEventListener('click', (e) => {
+        if (!e.target.closest('[data-green-toggle]')) return;
+        state.showGreen = !state.showGreen;
+        renderHoleInfo(state.liveHole, getHolePar(state.liveHole));
+      });
 
       document.getElementById('live-award-override').addEventListener('click', (e) => {
         const btn = e.target.closest('[data-award-override]');
@@ -2104,7 +2246,7 @@
           `【No~Bogey倶楽部 ライブ順位速報】`,
           state.liveMode === 'private' ? `${effectiveCourseName() || 'プライベートラウンド'}` : `${state.nextRound.course} (${formatShortDate(state.nextRound.date)})`,
           ``,
-          ...rows.map((r, i) => `${i + 1}位 ${r.display}：NET ${r.net.toFixed(1)} (G ${r.gross} / ${r.completed}H終了 / HD ${r.hd})`),
+          ...rows.map((r, i) => `${i + 1}位 ${memberDisplay(r.id)}：NET ${r.net.toFixed(1)} (G ${r.gross} / ${r.completed}H終了 / HD ${r.hd})`),
           ...olympicLineExtras(),
           ``,
           `人生はノーボギー!!`
