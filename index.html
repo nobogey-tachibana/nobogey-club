@@ -1168,11 +1168,11 @@
     function medalRowHtml(memberId, hole) {
       const cur = medalsOf(memberId, hole);
       const defs = [['dia', 'ダイヤ', 'bg-sky-500'], ['gold', '金', 'bg-amber-400'], ['silver', '銀', 'bg-slate-400'], ['bronze', '銅', 'bg-orange-400'], ['iron', '鉄', 'bg-slate-600'], ['suna', '砂1', 'bg-amber-700'], ['sao', '竿1', 'bg-teal-600']];
-      let h = '<span class="text-[10px] font-bold text-slate-500">五輪</span>';
+      let h = '<span class="text-[10px] font-bold text-slate-500 shrink-0 whitespace-nowrap">五輪</span>';
       defs.forEach(([key, label, color]) => {
         if (key === 'suna') h += '<span class="w-2.5 shrink-0"></span>';
         const on = cur.includes(key);
-        h += `<button type="button" data-medal="${key}" data-medal-member="${memberId}" class="px-2 py-1 rounded-lg text-[10px] font-extrabold transition ${on ? `${color} text-white shadow-sm` : 'bg-white border border-slate-300 text-slate-500'}">${label}</button>`;
+        h += `<button type="button" data-medal="${key}" data-medal-member="${memberId}" class="px-1.5 py-1 shrink-0 whitespace-nowrap rounded-lg text-[10px] font-extrabold transition ${on ? `${color} text-white shadow-sm` : 'bg-white border border-slate-300 text-slate-500'}">${label}</button>`;
       });
       const at = holeAwardType(hole);
       const aw = state.liveAwards[hole] || {};
@@ -1733,7 +1733,7 @@
                 ✓ 確定
               </button>
             </div>
-            <div class="flex items-center gap-1.5 flex-wrap">
+            <div class="flex items-center gap-1 flex-nowrap overflow-x-auto pb-0.5">
               ${medalRowHtml(s.id, hole)}
             </div>
           </div>
