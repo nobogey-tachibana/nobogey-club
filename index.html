@@ -275,6 +275,26 @@
 
     <!-- TAB LIVE: REALTIME PLAY MODE -->
     <section id="tab-live" class="tab-panel hidden space-y-5">
+      <div class="bg-white rounded-2xl p-4 border border-emerald-100 card-shadow space-y-3">
+        <div class="flex items-center gap-2 flex-wrap">
+          <span class="text-xs font-extrabold text-emerald-950">モード</span>
+          <button type="button" data-live-mode="club">倶楽部コンペ</button>
+          <button type="button" data-live-mode="private">プライベート</button>
+          <span class="text-[11px] text-slate-500">プライベートは倶楽部の成績に保存されず、この端末の中だけで使えます</span>
+        </div>
+        <div id="private-setup" class="hidden space-y-3">
+          <div class="flex items-center gap-2">
+            <span class="text-[11px] font-bold text-slate-600 w-14 shrink-0">ゴルフ場</span>
+            <input type="text" id="p-live-course" list="course-list" placeholder="ゴルフ場名（例：メイフラワーゴルフクラブ）" class="flex-1 min-w-0 rounded-lg border border-emerald-200 px-2 py-1.5 text-xs font-bold text-emerald-950 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            <datalist id="course-list"></datalist>
+          </div>
+          <div>
+            <div class="text-[11px] font-bold text-slate-600 mb-1.5">参加者（名前は自由に書き換えられます）</div>
+            <div id="p-live-players" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+          </div>
+        </div>
+      </div>
+
       <div class="bg-white rounded-2xl p-4 sm:p-5 border border-emerald-100 card-shadow space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
@@ -755,13 +775,89 @@
       iron: { label: '鉄', amt: 100 }
     };
 
+    const LIVE_SLICE_KEYS = ['liveScores', 'liveDraft', 'livePars', 'liveCourseKey', 'liveMedals', 'liveAwards', 'liveAwardOverride', 'liveGroups', 'liveHole', 'liveNames', 'liveActive', 'liveCourseName'];
+
+    const KNOWN_COURSES = ['メイフラワーゴルフクラブ', '郡山ゴルフ倶楽部', '馬頭ゴルフクラブ', 'ローレルバレーカントリークラブ', '東都郡山カントリークラブ', 'ヘレナ国際カントリークラブ', '郡山熱海カントリークラブ', 'サラブレッドカントリークラブ', '矢板カントリークラブ', '棚倉田舎倶楽部', '白河ゴルフ倶楽部'];
+
+    function defaultLiveBox(kind) {
+      const box = { liveScores: {}, liveDraft: {}, livePars: {}, liveCourseKey: '', liveMedals: {}, liveAwards: {}, liveAwardOverride: {}, liveGroups: {}, liveHole: 1, liveNames: {}, liveActive: [1, 2, 3, 4, 5, 6], liveCourseName: '' };
+      DEFAULT_MEMBERS.forEach((m, i) => { box.liveGroups[m.id] = kind === 'private' ? 'A' : (i < 3 ? 'A' : 'B'); });
+      if (kind === 'private') box.liveActive = [1, 2, 3, 4];
+      return box;
+    }
+
+    function ensureModeBoxes() {
+      if (!state.modeBoxes) {
+        state.modeBoxes = { club: defaultLiveBox('club'), private: defaultLiveBox('private') };
+        LIVE_SLICE_KEYS.forEach((k) => { state.modeBoxes.club[k] = JSON.parse(JSON.stringify(state[k])); });
+      }
+    }
+
+    function stashLiveBox() {
+      ensureModeBoxes();
+      LIVE_SLICE_KEYS.forEach((k) => { state.modeBoxes[state.liveMode][k] = JSON.parse(JSON.stringify(state[k])); });
+    }
+
+    function loadLiveBox(mode) {
+      ensureModeBoxes();
+      LIVE_SLICE_KEYS.forEach((k) => { state[k] = JSON.parse(JSON.stringify(state.modeBoxes[mode][k])); });
+    }
+
+    function setLiveMode(mode) {
+      if (state.liveMode === mode) return;
+      stashLiveBox();
+      state.liveMode = mode;
+      loadLiveBox(mode);
+      saveLocalState();
+      renderLive();
+      showToast(mode === 'private' ? 'プライベートモードに切り替えました（倶楽部の成績には保存されません）' : '倶楽部コンペモードに切り替えました');
+    }
+
+    function liveMembers() {
+      if (state.liveMode === 'private') return DEFAULT_MEMBERS.filter((m) => state.liveActive.includes(m.id));
+      return DEFAULT_MEMBERS;
+    }
+
+    function effectiveCourseName() {
+      return state.liveCourseName || (state.nextRound && state.nextRound.course) || '';
+    }
+
+    function renderModeUI() {
+      const isPrivate = state.liveMode === 'private';
+      document.querySelectorAll('[data-live-mode]').forEach((btn) => {
+        const on = btn.getAttribute('data-live-mode') === state.liveMode;
+        btn.className = `px-3 py-1.5 rounded-lg text-xs font-extrabold transition ${on ? 'bg-emerald-700 text-white shadow-sm' : 'bg-white border border-slate-300 text-slate-600'}`;
+      });
+      const setup = document.getElementById('private-setup');
+      if (setup) setup.classList.toggle('hidden', !isPrivate);
+      const commitBtn = document.getElementById('commit-live-btn');
+      if (commitBtn) commitBtn.style.display = isPrivate ? 'none' : '';
+      const courseInput = document.getElementById('p-live-course');
+      if (courseInput && document.activeElement !== courseInput) courseInput.value = state.liveCourseName || '';
+      const list = document.getElementById('course-list');
+      if (list && list.options.length === 0) list.innerHTML = KNOWN_COURSES.map((c) => `<option value="${c}"></option>`).join('');
+      const playersEl = document.getElementById('p-live-players');
+      if (playersEl && isPrivate && !playersEl.contains(document.activeElement)) {
+        playersEl.innerHTML = DEFAULT_MEMBERS.map((m) => {
+          const active = state.liveActive.includes(m.id);
+          const val = (state.liveNames[m.id] || m.display).replace(/"/g, '&quot;');
+          return `<div class="flex items-center gap-2">
+            <input type="checkbox" data-p-active="${m.id}" ${active ? 'checked' : ''} class="w-4 h-4 accent-emerald-600" />
+            <span class="w-3 h-3 rounded-full shrink-0" style="background-color:${m.color}"></span>
+            <input type="text" data-p-name="${m.id}" value="${val}" class="flex-1 min-w-0 rounded-lg border border-emerald-200 px-2 py-1 text-xs font-bold text-emerald-950 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>`;
+        }).join('');
+      }
+    }
+
     function memberDisplay(id) {
+      if (state.liveNames && state.liveNames[id]) return state.liveNames[id];
       const m = DEFAULT_MEMBERS.find((x) => x.id === id);
       return m ? m.display : '';
     }
 
     function currentCourseData() {
-      const c = (state.nextRound && state.nextRound.course) || '';
+      const c = effectiveCourseName();
       return COURSE_DATA.find((cd) => c.includes(cd.match)) || null;
     }
 
@@ -788,9 +884,9 @@
 
     function olympicBalances() {
       const bal = {};
-      DEFAULT_MEMBERS.forEach((m) => { bal[m.id] = 0; });
+      liveMembers().forEach((m) => { bal[m.id] = 0; });
       const groups = {};
-      DEFAULT_MEMBERS.forEach((m) => {
+      liveMembers().forEach((m) => {
         const g = state.liveGroups[m.id] || 'A';
         (groups[g] = groups[g] || []).push(m.id);
       });
@@ -814,7 +910,7 @@
       const bal = olympicBalances();
       const lines = [];
       const groups = {};
-      DEFAULT_MEMBERS.forEach((m) => {
+      liveMembers().forEach((m) => {
         const g = state.liveGroups[m.id] || 'A';
         (groups[g] = groups[g] || []).push(m.id);
       });
@@ -845,9 +941,9 @@
       if (Object.keys(state.liveMedals).length > 0) {
         const bal = olympicBalances();
         lines.push('【オリンピック精算】');
-        DEFAULT_MEMBERS.forEach((m) => {
+        liveMembers().forEach((m) => {
           const b = bal[m.id] || 0;
-          if (b !== 0) lines.push(`${m.display}：${b > 0 ? '+' : ''}${b}円`);
+          if (b !== 0) lines.push(`${memberDisplay(m.id)}：${b > 0 ? '+' : ''}${b}円`);
         });
         olympicSettlements().forEach((s) => lines.push(`${memberDisplay(s.from)} → ${memberDisplay(s.to)} へ ${s.amt}円`));
       }
@@ -897,15 +993,15 @@
       const el = document.getElementById('live-olympic-panel');
       if (!el) return;
       const hasMedals = Object.keys(state.liveMedals).length > 0;
-      const chips = DEFAULT_MEMBERS.map((m) => {
+      const chips = liveMembers().map((m) => {
         const g = state.liveGroups[m.id] || 'A';
-        return `<button type="button" data-group-member="${m.id}" class="px-2 py-1 rounded-lg text-[10px] font-extrabold transition ${g === 'A' ? 'bg-sky-100 text-sky-800 border border-sky-300' : 'bg-rose-100 text-rose-800 border border-rose-300'}">${m.display} ${g}組</button>`;
+        return `<button type="button" data-group-member="${m.id}" class="px-2 py-1 rounded-lg text-[10px] font-extrabold transition ${g === 'A' ? 'bg-sky-100 text-sky-800 border border-sky-300' : 'bg-rose-100 text-rose-800 border border-rose-300'}">${memberDisplay(m.id)} ${g}組</button>`;
       }).join('');
       let body = '';
       if (hasMedals) {
-        const rows = DEFAULT_MEMBERS.map((m) => {
+        const rows = liveMembers().map((m) => {
           const b = olyBal[m.id] || 0;
-          return `<div class="flex items-center justify-between text-xs py-1"><span class="font-bold text-emerald-950">${m.display}<span class="text-slate-400 font-semibold"> （${state.liveGroups[m.id] || 'A'}組）</span></span><span class="font-extrabold ${b > 0 ? 'text-emerald-700' : (b < 0 ? 'text-rose-600' : 'text-slate-400')}">${b > 0 ? '+' : ''}${b}円</span></div>`;
+          return `<div class="flex items-center justify-between text-xs py-1"><span class="font-bold text-emerald-950">${memberDisplay(m.id)}<span class="text-slate-400 font-semibold"> （${state.liveGroups[m.id] || 'A'}組）</span></span><span class="font-extrabold ${b > 0 ? 'text-emerald-700' : (b < 0 ? 'text-rose-600' : 'text-slate-400')}">${b > 0 ? '+' : ''}${b}円</span></div>`;
         }).join('');
         const settles = olympicSettlements();
         const settleHtml = settles.length ? settles.map((s) => `<div class="text-xs text-slate-700">${memberDisplay(s.from)} → ${memberDisplay(s.to)} へ <span class="font-extrabold">${s.amt}円</span></div>`).join('') : '<div class="text-xs text-slate-400">精算なし</div>';
@@ -934,6 +1030,11 @@
       liveAwards: {},
       liveAwardOverride: {},
       liveGroups: { 1: 'A', 2: 'A', 3: 'A', 4: 'B', 5: 'B', 6: 'B' },
+      liveMode: 'club',
+      liveNames: {},
+      liveActive: [1, 2, 3, 4, 5, 6],
+      liveCourseName: '',
+      modeBoxes: null,
       pendingSaves: 0,
       personalRounds: [],
       selectedMemberId: 3,
@@ -974,7 +1075,7 @@
       if (!data || data.error) return;
       if (Array.isArray(data.rounds) && data.rounds.length > 0) state.rounds = data.rounds;
       if (data.nextRound) state.nextRound = Object.assign({}, DEFAULT_NEXT_ROUND, data.nextRound);
-      if (data.liveScores && typeof data.liveScores === 'object') state.liveScores = data.liveScores;
+      if (state.liveMode === 'club' && data.liveScores && typeof data.liveScores === 'object') state.liveScores = data.liveScores;
       if (Array.isArray(data.personalRounds)) state.personalRounds = data.personalRounds;
       saveLocalState();
       setSyncStatus(data.updatedAt ? `同期済 ${data.updatedAt}` : '同期済');
@@ -982,6 +1083,7 @@
     }
 
     async function syncFromServer(quiet) {
+      if (state.liveMode === 'private') { if (!quiet) setSyncStatus('プライベート（同期なし）'); return; }
       if (!state.gasUrl || isSyncing || (quiet && state.pendingSaves > 0)) return;
       isSyncing = true;
       if (!quiet) setSyncStatus('同期中...');
@@ -997,6 +1099,7 @@
     }
 
     async function postToServer(payload) {
+      if (state.liveMode === 'private' && payload && ['saveLiveHoleScore', 'clearLiveScores', 'saveNewRound'].includes(payload.action)) return;
       if (!state.gasUrl) return;
       setSyncStatus('保存中...');
       try {
@@ -1020,13 +1123,20 @@
           const parsed = JSON.parse(raw);
           if (Array.isArray(parsed.rounds) && parsed.rounds.length > 0) state.rounds = parsed.rounds;
           if (parsed.nextRound) state.nextRound = Object.assign({}, DEFAULT_NEXT_ROUND, parsed.nextRound);
-          if (parsed.liveScores && typeof parsed.liveScores === 'object') state.liveScores = parsed.liveScores;
-          if (parsed.livePars && typeof parsed.livePars === 'object') state.livePars = parsed.livePars;
-          if (parsed.liveCourseKey) state.liveCourseKey = parsed.liveCourseKey;
-          if (parsed.liveMedals && typeof parsed.liveMedals === 'object') state.liveMedals = parsed.liveMedals;
-          if (parsed.liveAwards && typeof parsed.liveAwards === 'object') state.liveAwards = parsed.liveAwards;
-          if (parsed.liveAwardOverride && typeof parsed.liveAwardOverride === 'object') state.liveAwardOverride = parsed.liveAwardOverride;
-          if (parsed.liveGroups && typeof parsed.liveGroups === 'object') state.liveGroups = Object.assign({}, state.liveGroups, parsed.liveGroups);
+          if (parsed.modeBoxes && typeof parsed.modeBoxes === 'object' && parsed.modeBoxes.club && parsed.modeBoxes.private) {
+            state.modeBoxes = parsed.modeBoxes;
+            state.liveMode = parsed.liveMode === 'private' ? 'private' : 'club';
+            loadLiveBox(state.liveMode);
+          } else if (parsed.liveScores && typeof parsed.liveScores === 'object') {
+            state.liveScores = parsed.liveScores;
+            if (parsed.livePars && typeof parsed.livePars === 'object') state.livePars = parsed.livePars;
+            if (parsed.liveCourseKey) state.liveCourseKey = parsed.liveCourseKey;
+            if (parsed.liveMedals && typeof parsed.liveMedals === 'object') state.liveMedals = parsed.liveMedals;
+            if (parsed.liveAwards && typeof parsed.liveAwards === 'object') state.liveAwards = parsed.liveAwards;
+            if (parsed.liveAwardOverride && typeof parsed.liveAwardOverride === 'object') state.liveAwardOverride = parsed.liveAwardOverride;
+            if (parsed.liveGroups && typeof parsed.liveGroups === 'object') state.liveGroups = Object.assign({}, state.liveGroups, parsed.liveGroups);
+            ensureModeBoxes();
+          }
           if (Array.isArray(parsed.personalRounds)) state.personalRounds = parsed.personalRounds;
         }
       } catch (e) {}
@@ -1034,16 +1144,12 @@
 
     function saveLocalState() {
       try {
+        stashLiveBox();
         localStorage.setItem(STORAGE_KEY, JSON.stringify({
           rounds: state.rounds,
           nextRound: state.nextRound,
-          liveScores: state.liveScores,
-          livePars: state.livePars,
-          liveCourseKey: state.liveCourseKey,
-          liveMedals: state.liveMedals,
-          liveAwards: state.liveAwards,
-          liveAwardOverride: state.liveAwardOverride,
-          liveGroups: state.liveGroups,
+          liveMode: state.liveMode,
+          modeBoxes: state.modeBoxes,
           personalRounds: state.personalRounds
         }));
       } catch (e) {}
@@ -1290,6 +1396,7 @@
       sel.value = String(state.liveHole);
 
       applyCoursePars();
+      renderModeUI();
       const hole = state.liveHole;
       const curPar = getHolePar(hole);
       document.querySelectorAll('#live-par-buttons [data-set-par]').forEach((btn) => {
@@ -1298,7 +1405,9 @@
         btn.className = `px-2.5 py-1.5 text-xs font-extrabold transition ${active ? 'bg-emerald-700 text-white' : 'bg-white text-emerald-900 hover:bg-emerald-50'}`;
       });
 
-      const rows = getLiveSummary();
+      const rows = state.liveMode === 'private'
+        ? [...getLiveSummary()].filter((r) => state.liveActive.includes(r.id)).sort((a, b) => (b.completed - a.completed) || (a.gross - b.gross) || (a.id - b.id))
+        : getLiveSummary();
       let rankCounter = 0;
       document.getElementById('live-leaderboard-tbody').innerHTML = rows.map((r) => {
         let rankBadge = '<span class="text-slate-400">-</span>';
@@ -1311,16 +1420,16 @@
         return `
           <tr class="hover:bg-emerald-50/40">
             <td class="py-2.5 px-2.5">${rankBadge}</td>
-            <td class="py-2.5 px-2.5 font-bold text-emerald-950">${r.display}</td>
+            <td class="py-2.5 px-2.5 font-bold text-emerald-950">${memberDisplay(r.id)}</td>
             <td class="py-2.5 px-2.5 text-center text-slate-600">${r.completed}H</td>
-            <td class="py-2.5 px-2.5 text-right text-slate-600">${r.hd}</td>
+            <td class="py-2.5 px-2.5 text-right text-slate-600">${state.liveMode === 'private' ? '−' : r.hd}</td>
             <td class="py-2.5 px-2.5 text-right font-bold text-slate-800">${r.completed > 0 ? r.gross : '-'}${r.completed > 0 ? `<span class="text-[10px] text-slate-400 ml-0.5">(${r.totalPutts}P)</span>` : ''}</td>
-            <td class="py-2.5 px-2.5 text-right font-extrabold text-emerald-700">${r.net !== null ? r.net.toFixed(1) : '-'}</td>
+            <td class="py-2.5 px-2.5 text-right font-extrabold text-emerald-700">${state.liveMode === 'private' ? '−' : (r.net !== null ? r.net.toFixed(1) : '-')}</td>
           </tr>
         `;
       }).join('');
 
-      const stats = computeMemberStats(state.rounds);
+      const stats = computeMemberStats(state.rounds).filter((s) => state.liveMode !== 'private' || state.liveActive.includes(s.id));
       const olyBal = olympicBalances();
       const olyActive = Object.keys(state.liveMedals).length > 0;
       renderHoleInfo(hole, curPar);
@@ -1342,7 +1451,7 @@
             <div class="flex items-center justify-between gap-2">
               <div class="flex items-center gap-2 flex-wrap">
                 <span class="w-3 h-3 rounded-full shrink-0" style="background-color:${s.color}"></span>
-                <span class="font-extrabold text-emerald-950 text-sm">${s.display}</span>
+                <span class="font-extrabold text-emerald-950 text-sm">${memberDisplay(s.id)}</span>
                 <span class="text-xs font-extrabold ${total ? 'text-emerald-900' : 'text-slate-400'}">計 <span class="text-base">${total !== null ? total : '-'}</span></span>
                 ${statusBadge}
                 ${girBadge}
@@ -1838,6 +1947,46 @@
         renderLive();
       });
 
+      document.querySelectorAll('[data-live-mode]').forEach((btn) => {
+        btn.addEventListener('click', () => setLiveMode(btn.getAttribute('data-live-mode')));
+      });
+
+      const pCourse = document.getElementById('p-live-course');
+      if (pCourse) pCourse.addEventListener('change', () => {
+        state.liveCourseName = pCourse.value.trim();
+        state.livePars = {};
+        state.liveCourseKey = '';
+        saveLocalState();
+        renderLive();
+      });
+
+      const pPlayers = document.getElementById('p-live-players');
+      if (pPlayers) {
+        pPlayers.addEventListener('change', (e) => {
+          const nameInput = e.target.closest('[data-p-name]');
+          if (nameInput) {
+            const id = parseInt(nameInput.getAttribute('data-p-name'), 10);
+            const v = nameInput.value.trim();
+            if (v) state.liveNames[id] = v; else delete state.liveNames[id];
+            saveLocalState();
+            renderLive();
+            return;
+          }
+          const chk = e.target.closest('[data-p-active]');
+          if (chk) {
+            const id = parseInt(chk.getAttribute('data-p-active'), 10);
+            if (chk.checked) {
+              if (!state.liveActive.includes(id)) state.liveActive.push(id);
+            } else {
+              if (state.liveActive.length <= 1) { showToast('参加者は1人以上必要です'); chk.checked = true; return; }
+              state.liveActive = state.liveActive.filter((x) => x !== id);
+            }
+            saveLocalState();
+            renderLive();
+          }
+        });
+      }
+
       document.getElementById('live-award-override').addEventListener('click', (e) => {
         const btn = e.target.closest('[data-award-override]');
         if (!btn) return;
@@ -1952,7 +2101,7 @@
         if (rows.length === 0) { showToast('まだスコアが入力されていません'); return; }
         copyText([
           `【No~Bogey倶楽部 ライブ順位速報】`,
-          `${state.nextRound.course} (${formatShortDate(state.nextRound.date)})`,
+          state.liveMode === 'private' ? `${effectiveCourseName() || 'プライベートラウンド'}` : `${state.nextRound.course} (${formatShortDate(state.nextRound.date)})`,
           ``,
           ...rows.map((r, i) => `${i + 1}位 ${r.display}：NET ${r.net.toFixed(1)} (G ${r.gross} / ${r.completed}H終了 / HD ${r.hd})`),
           ...olympicLineExtras(),
