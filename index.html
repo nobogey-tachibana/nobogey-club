@@ -188,7 +188,7 @@
                 <i data-lucide="crown" class="w-4 h-4 text-amber-700"></i>
                 直近優勝 (11月)
               </div>
-              <div id="kpi-last-winner" class="text-2xl sm:text-3xl font-black text-amber-950 mt-1">小林 津奈子</div>
+              <div id="kpi-last-winner" class="text-[22px] sm:text-3xl font-black text-amber-950 mt-1 whitespace-nowrap">小林 津奈子</div>
               <div id="kpi-last-winner-sub" class="text-xs font-bold text-amber-900/80 mt-0.5">NET 67.0 (Gross 100)</div>
               <div class="mt-2 inline-block px-2.5 py-0.5 rounded-full bg-white/70 text-amber-900 text-[10px] font-extrabold tracking-[0.2em]">★ CHAMPION ★</div>
             </div>
@@ -338,6 +338,25 @@
             <span class="text-[11px] font-bold text-slate-600 w-14 shrink-0">ゴルフ場</span>
             <input type="text" id="p-live-course" list="course-list" placeholder="ゴルフ場名（例：メイフラワーゴルフクラブ）" class="flex-1 min-w-0 rounded-lg border border-emerald-200 px-2 py-1.5 text-xs font-bold text-emerald-950 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
             <datalist id="course-list"></datalist>
+          </div>
+          <div class="rounded-xl border border-sky-200 bg-sky-50/70 p-3 space-y-2">
+            <div class="text-[11px] font-bold text-slate-600">その日のメンバーと同期（ルーム）</div>
+            <div id="room-off" class="space-y-2">
+              <div class="flex items-center gap-2 flex-wrap">
+                <button type="button" id="room-create" class="px-3 py-1.5 rounded-lg bg-sky-600 text-white text-xs font-extrabold shrink-0">ルームを作る</button>
+                <input type="text" id="room-code-input" inputmode="numeric" maxlength="4" placeholder="コード4桁" class="w-24 shrink-0 rounded-lg border border-sky-200 px-2 py-1.5 text-xs font-bold text-sky-950 focus:outline-none focus:ring-2 focus:ring-sky-500" />
+                <button type="button" id="room-join" class="px-3 py-1.5 rounded-lg bg-white border border-sky-400 text-sky-700 text-xs font-extrabold shrink-0">参加する</button>
+              </div>
+              <p class="text-[10px] text-slate-500 leading-relaxed">代表の人がルームを作って4桁コードを皆に伝えると、参加者全員のスマホで同じスコアが見られます。ルームに入らない場合は今まで通り、この端末だけの記録です。</p>
+            </div>
+            <div id="room-on" class="hidden space-y-1.5">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="text-xs font-bold text-slate-600">ルームコード</span>
+                <span id="room-code-label" class="text-xl font-black tracking-[0.3em] text-sky-800"></span>
+                <button type="button" id="room-leave" class="ml-auto px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-slate-500 text-xs font-bold">ルームを抜ける</button>
+              </div>
+              <p class="text-[10px] text-slate-500 leading-relaxed">参加者全員のスマホでスコアが自動で同期されます（入力のたび＋約8秒ごと）。</p>
+            </div>
           </div>
           <div class="flex justify-end">
             <button type="button" id="open-guest-btn" class="px-3 py-1.5 rounded-lg bg-emerald-700 text-white text-xs font-extrabold shadow-sm">＋ メンバー登録</button>
@@ -891,6 +910,7 @@
       loadLiveBox(mode);
       saveLocalState();
       renderLive();
+      if (mode === 'private' && state.roomCode) syncFromServer(true);
       showToast(mode === 'private' ? 'プライベートモードに切り替えました（倶楽部の成績には保存されません）' : '倶楽部コンペモードに切り替えました');
     }
 
@@ -917,6 +937,7 @@
       if (courseInput && document.activeElement !== courseInput) courseInput.value = state.liveCourseName || '';
       const list = document.getElementById('course-list');
       if (list && list.options.length === 0) list.innerHTML = KNOWN_COURSES.map((c) => `<option value="${c}"></option>`).join('');
+      renderRoomUI();
       renderGuestList();
       const playersEl = document.getElementById('p-live-players');
       if (playersEl && isPrivate && !playersEl.contains(document.activeElement)) {
@@ -959,6 +980,71 @@
       if (!el) return;
       if (!state.guestMembers.length) { el.innerHTML = '<div class="text-[11px] text-slate-400">まだ登録はありません</div>'; return; }
       el.innerHTML = state.guestMembers.map((g) => `<div class="flex items-center gap-2 text-xs"><span class="w-3 h-3 rounded-full shrink-0" style="background-color:${g.color}"></span><span class="font-bold text-emerald-950">${String(g.name).replace(/</g, '&lt;')}</span><span class="text-slate-500">${privateHdOf(g.id) !== null ? `HD ${privateHdOf(g.id)}` : 'ハンデなし'}</span><button type="button" data-g-del="${g.id}" class="ml-auto px-2 py-0.5 rounded-md bg-white border border-slate-300 text-slate-500 font-bold">削除</button></div>`).join('');
+    }
+
+    let roomPushTimer = null;
+
+    function buildRoomPayload() {
+      const box = {};
+      LIVE_SLICE_KEYS.forEach((k) => { box[k] = JSON.parse(JSON.stringify(state[k])); });
+      return { v: 1, updatedAt: Date.now(), box: box, guestMembers: state.guestMembers, guestSeq: state.guestSeq };
+    }
+
+    async function roomRequest(payload) {
+      const res = await fetch(state.gasUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload),
+        redirect: 'follow'
+      });
+      return res.json();
+    }
+
+    function scheduleRoomPush() {
+      if (state.liveMode !== 'private' || !state.roomCode || state._applyingRoom) return;
+      if (roomPushTimer) clearTimeout(roomPushTimer);
+      roomPushTimer = setTimeout(() => { pushRoomNow(); }, 1500);
+    }
+
+    async function pushRoomNow() {
+      if (state.liveMode !== 'private' || !state.roomCode || !state.gasUrl) return;
+      const payload = buildRoomPayload();
+      state.roomUpdatedAt = payload.updatedAt;
+      try {
+        const r = await roomRequest({ action: 'saveRoom', code: state.roomCode, payload: payload });
+        if (r && r.roomSaved) {
+          setSyncStatus('ルーム同期済 ' + new Date().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
+        } else {
+          setSyncStatus('ルーム未接続');
+        }
+      } catch (e) { /* offline: the next change or a manual sync retries */ }
+    }
+
+    function applyRoomPayload(p) {
+      if (!p || !p.box) return;
+      state._applyingRoom = true;
+      LIVE_SLICE_KEYS.forEach((k) => { if (p.box[k] !== undefined) state[k] = JSON.parse(JSON.stringify(p.box[k])); });
+      if (Array.isArray(p.guestMembers)) state.guestMembers = p.guestMembers;
+      if (typeof p.guestSeq === 'number') state.guestSeq = Math.max(state.guestSeq || 101, p.guestSeq);
+      state.roomUpdatedAt = p.updatedAt || Date.now();
+      saveLocalState();
+      state._applyingRoom = false;
+      renderLive();
+    }
+
+    function renderRoomUI() {
+      const off = document.getElementById('room-off');
+      const on = document.getElementById('room-on');
+      if (!off || !on) return;
+      if (state.roomCode) {
+        off.classList.add('hidden');
+        on.classList.remove('hidden');
+        const lbl = document.getElementById('room-code-label');
+        if (lbl) lbl.textContent = state.roomCode;
+      } else {
+        off.classList.remove('hidden');
+        on.classList.add('hidden');
+      }
     }
 
     function memberDisplay(id) {
@@ -1161,6 +1247,9 @@
       guestMembers: [],
       guestSeq: 101,
       showGreen: false,
+      roomCode: null,
+      roomUpdatedAt: 0,
+      _applyingRoom: false,
       pendingSaves: 0,
       personalRounds: [],
       selectedMemberId: 3,
@@ -1209,7 +1298,23 @@
     }
 
     async function syncFromServer(quiet) {
-      if (state.liveMode === 'private') { if (!quiet) { setSyncStatus('プライベート（同期なし）'); showToast('プライベートは同期しません。この端末の中だけに保存されています'); } return; }
+      if (state.liveMode === 'private') {
+        if (state.roomCode) {
+          try {
+            const data = await roomRequest({ action: 'getRoom', code: state.roomCode });
+            if (data && data.ok && data.payload) {
+              if ((data.payload.updatedAt || 0) > (state.roomUpdatedAt || 0)) {
+                applyRoomPayload(data.payload);
+                if (!quiet) showToast('ルームの最新データを取り込みました');
+              } else if (!quiet) showToast('ルームは最新です');
+              setSyncStatus('ルーム同期済 ' + new Date().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
+            } else if (!quiet) showToast('ルームが見つかりませんでした');
+          } catch (e) { if (!quiet) showToast('通信できませんでした'); }
+          return;
+        }
+        if (!quiet) { setSyncStatus('プライベート（同期なし）'); showToast('プライベートは同期しません。この端末の中だけに保存されています'); }
+        return;
+      }
       if (!state.gasUrl || isSyncing || (quiet && state.pendingSaves > 0)) return;
       isSyncing = true;
       if (!quiet) setSyncStatus('同期中...');
@@ -1252,6 +1357,8 @@
           if (parsed.nextRound) state.nextRound = Object.assign({}, DEFAULT_NEXT_ROUND, parsed.nextRound);
           if (Array.isArray(parsed.guestMembers)) state.guestMembers = parsed.guestMembers;
           if (typeof parsed.guestSeq === 'number' && parsed.guestSeq >= 101) state.guestSeq = parsed.guestSeq;
+          if (typeof parsed.roomCode === 'string' && parsed.roomCode) state.roomCode = parsed.roomCode;
+          if (typeof parsed.roomUpdatedAt === 'number') state.roomUpdatedAt = parsed.roomUpdatedAt;
           if (parsed.modeBoxes && typeof parsed.modeBoxes === 'object' && parsed.modeBoxes.club && parsed.modeBoxes.private) {
             state.modeBoxes = parsed.modeBoxes;
             state.liveMode = parsed.liveMode === 'private' ? 'private' : 'club';
@@ -1281,9 +1388,12 @@
           modeBoxes: state.modeBoxes,
           personalRounds: state.personalRounds,
           guestMembers: state.guestMembers,
-          guestSeq: state.guestSeq
+          guestSeq: state.guestSeq,
+          roomCode: state.roomCode,
+          roomUpdatedAt: state.roomUpdatedAt
         }));
       } catch (e) {}
+      scheduleRoomPush();
     }
 
     function showToast(msg) {
@@ -2170,6 +2280,54 @@
         if (!e.target.closest('[data-green-toggle]')) return;
         state.showGreen = !state.showGreen;
         renderHoleInfo(state.liveHole, getHolePar(state.liveHole));
+      });
+
+      const roomCreate = document.getElementById('room-create');
+      if (roomCreate) roomCreate.addEventListener('click', async () => {
+        let code = null;
+        for (let t = 0; t < 5 && !code; t++) {
+          const cand = String(Math.floor(1000 + Math.random() * 9000));
+          try {
+            const d = await roomRequest({ action: 'getRoom', code: cand });
+            if (!d || !d.ok) code = cand;
+          } catch (e) { code = cand; }
+        }
+        if (!code) { showToast('ルームを作れませんでした。通信を確認してください'); return; }
+        state.roomCode = code;
+        state.roomUpdatedAt = 0;
+        saveLocalState();
+        renderRoomUI();
+        await pushRoomNow();
+        showToast(`ルーム ${code} を作りました。参加者にコードを伝えてください`);
+      });
+
+      const roomJoin = document.getElementById('room-join');
+      if (roomJoin) roomJoin.addEventListener('click', async () => {
+        const inp = document.getElementById('room-code-input');
+        const code = (inp.value || '').replace(/\D/g, '').slice(0, 4);
+        if (code.length !== 4) { showToast('4桁のコードを入力してください'); return; }
+        try {
+          const d = await roomRequest({ action: 'getRoom', code: code });
+          if (d && d.ok && d.payload) {
+            state.roomCode = code;
+            applyRoomPayload(d.payload);
+            saveLocalState();
+            renderRoomUI();
+            renderLive();
+            showToast(`ルーム ${code} に参加しました`);
+          } else {
+            showToast('そのコードのルームが見つかりませんでした');
+          }
+        } catch (e) { showToast('通信できませんでした'); }
+      });
+
+      const roomLeave = document.getElementById('room-leave');
+      if (roomLeave) roomLeave.addEventListener('click', () => {
+        state.roomCode = null;
+        state.roomUpdatedAt = 0;
+        saveLocalState();
+        renderRoomUI();
+        showToast('ルームを抜けました。記録はこの端末に残ります');
       });
 
       document.getElementById('live-award-override').addEventListener('click', (e) => {
