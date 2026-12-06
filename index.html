@@ -872,7 +872,9 @@
       gold: { label: '金', amt: 400 },
       silver: { label: '銀', amt: 300 },
       bronze: { label: '銅', amt: 200 },
-      iron: { label: '鉄', amt: 100 }
+      iron: { label: '鉄', amt: 100 },
+      suna: { label: '砂1', amt: 100 },
+      sao: { label: '竿1', amt: 100 }
     };
 
     const LIVE_SLICE_KEYS = ['liveScores', 'liveDraft', 'livePars', 'liveCourseKey', 'liveMedals', 'liveAwards', 'liveAwardOverride', 'liveGroups', 'liveHole', 'liveNames', 'liveActive', 'liveCourseName'];
@@ -1094,11 +1096,10 @@
         for (let h = 1; h <= 18; h++) {
           const winners = ids.filter((id) => state.liveMedals[`${id}-${h}`]);
           if (winners.length === 0) continue;
-          const payers = ids.filter((id) => !state.liveMedals[`${id}-${h}`]);
-          if (payers.length === 0) continue;
-          winners.forEach((id) => { bal[id] += MEDAL_DEFS[state.liveMedals[`${id}-${h}`]].amt * payers.length; });
-          payers.forEach((id) => {
-            winners.forEach((w) => { bal[id] -= MEDAL_DEFS[state.liveMedals[`${w}-${h}`]].amt; });
+          winners.forEach((w) => {
+            const amt = MEDAL_DEFS[state.liveMedals[`${w}-${h}`]].amt;
+            bal[w] += amt * (ids.length - 1);
+            ids.forEach((id) => { if (id !== w) bal[id] -= amt; });
           });
         }
       });
@@ -1151,9 +1152,10 @@
 
     function medalRowHtml(memberId, hole) {
       const cur = state.liveMedals[`${memberId}-${hole}`];
-      const defs = [['dia', 'ダイヤ', 'bg-sky-500'], ['gold', '金', 'bg-amber-400'], ['silver', '銀', 'bg-slate-400'], ['bronze', '銅', 'bg-orange-400'], ['iron', '鉄', 'bg-slate-600']];
+      const defs = [['dia', 'ダイヤ', 'bg-sky-500'], ['gold', '金', 'bg-amber-400'], ['silver', '銀', 'bg-slate-400'], ['bronze', '銅', 'bg-orange-400'], ['iron', '鉄', 'bg-slate-600'], ['suna', '砂1', 'bg-amber-700'], ['sao', '竿1', 'bg-teal-600']];
       let h = '<span class="text-[10px] font-bold text-slate-500">五輪</span>';
       defs.forEach(([key, label, color]) => {
+        if (key === 'suna') h += '<span class="w-2.5 shrink-0"></span>';
         const on = cur === key;
         h += `<button type="button" data-medal="${key}" data-medal-member="${memberId}" class="px-2 py-1 rounded-lg text-[10px] font-extrabold transition ${on ? `${color} text-white shadow-sm` : 'bg-white border border-slate-300 text-slate-500'}">${label}</button>`;
       });
@@ -1218,7 +1220,7 @@
       } else {
         body = '<div class="text-[11px] text-slate-400">メダルを付けると、ここに勝ち負けと精算が自動で出ます。</div>';
       }
-      el.innerHTML = `<div class="mt-4 p-3.5 rounded-xl border border-amber-200 bg-amber-50/50 space-y-2"><div class="text-xs font-extrabold text-amber-900">🥇 オリンピック精算（ダイヤ500・金400・銀300・銅200・鉄100）</div><div class="flex items-center gap-1.5 flex-wrap"><span class="text-[10px] font-bold text-slate-500">組分け</span>${chips}</div>${body}</div>`;
+      el.innerHTML = `<div class="mt-4 p-3.5 rounded-xl border border-amber-200 bg-amber-50/50 space-y-2"><div class="text-xs font-extrabold text-amber-900">🥇 オリンピック精算（ダイヤ500・金400・銀300・銅200・鉄100・砂1/竿1 各100）</div><div class="flex items-center gap-1.5 flex-wrap"><span class="text-[10px] font-bold text-slate-500">組分け</span>${chips}</div>${body}</div>`;
     }
 
     let state = {
