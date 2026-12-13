@@ -192,11 +192,11 @@
             <div class="min-w-0">
               <div class="text-xs font-extrabold tracking-widest text-amber-900 flex items-center gap-1.5">
                 <i data-lucide="crown" class="w-4 h-4 text-amber-700"></i>
-                直近優勝 (11月)
+                <span id="kpi-last-winner-title">直近優勝</span>
               </div>
               <div id="kpi-last-winner" class="text-[22px] sm:text-3xl font-black text-amber-950 mt-1 whitespace-nowrap">小林 津奈子</div>
               <div id="kpi-last-winner-sub" class="text-xs font-bold text-amber-900/80 mt-0.5">NET 67.0 (Gross 100)</div>
-              <div class="mt-2 inline-block px-2.5 py-0.5 rounded-full bg-white/70 text-amber-900 text-[10px] font-extrabold tracking-[0.2em]">★ CHAMPION ★</div>
+              <div id="kpi-last-winner-wins" class="mt-2 inline-block px-2.5 py-0.5 rounded-full bg-white/70 text-amber-900 text-[11px] font-extrabold tracking-wider whitespace-nowrap">★ CHAMPION ★</div>
             </div>
             <div class="champion-trophy shrink-0">
               <i data-lucide="trophy" class="w-9 h-9 text-amber-600"></i>
@@ -281,7 +281,8 @@
                     <th class="py-2 px-3 text-right">出場</th>
                     <th class="py-2 px-3 text-right">TOTAL</th>
                     <th class="py-2 px-3 text-right">平均グロス</th>
-                    <th class="py-2 px-3 text-right rounded-tr-lg">最新平均HD</th>
+                    <th class="py-2 px-3 text-right whitespace-nowrap">優勝</th>
+                    <th class="py-2 px-3 text-right rounded-tr-lg whitespace-nowrap">最新平均HD</th>
                   </tr>
                 </thead>
                 <tbody id="home-hd-tbody" class="divide-y divide-emerald-50"></tbody>
@@ -2421,6 +2422,25 @@
       });
     }
 
+    // 通算優勝回数: 各戦前の持ちHD（それまでの平均-72、四捨五入、上限36）でNETを計算し優勝者を数える
+    function computeWins(roundsList) {
+      const wins = {};
+      DEFAULT_MEMBERS.forEach((m) => { wins[m.id] = 0; });
+      roundsList.forEach((r, idx) => {
+        const prevStats = computeMemberStats(roundsList.slice(0, idx));
+        let winner = null;
+        DEFAULT_MEMBERS.forEach((m, mi) => {
+          const g = r.scores && r.scores[m.id];
+          if (typeof g === 'number' && g > 0) {
+            const net = g - prevStats[mi].hd;
+            if (!winner || net < winner.net) winner = { id: m.id, net };
+          }
+        });
+        if (winner) wins[winner.id] += 1;
+      });
+      return wins;
+    }
+
     function formatJapaneseDate(dateStr) {
       if (!dateStr) return '';
       const d = new Date(dateStr + 'T00:00:00');
@@ -2489,12 +2509,15 @@
           const g = lastRound.scores[m.id];
           if (typeof g === 'number' && g > 0) {
             const net = g - prevStats[idx].hd;
-            if (!winner || net < winner.net) winner = { name: m.display, net, gross: g };
+            if (!winner || net < winner.net) winner = { id: m.id, name: m.display, net, gross: g };
           }
         });
         if (winner) {
+          const wins = computeWins(state.rounds);
+          document.getElementById('kpi-last-winner-title').textContent = `直近優勝 (${lastRound.month})`;
           document.getElementById('kpi-last-winner').textContent = winner.name;
           document.getElementById('kpi-last-winner-sub').textContent = `NET ${winner.net.toFixed(1)} (Gross ${winner.gross})`;
+          document.getElementById('kpi-last-winner-wins').textContent = `★ CHAMPION ・ 通算${wins[winner.id] || 0}勝 ★`;
         }
       }
 
@@ -2504,6 +2527,7 @@
       document.getElementById('next-course').value = state.nextRound.course;
       document.getElementById('next-email').value = state.nextRound.email;
 
+      const homeWins = computeWins(state.rounds);
       document.getElementById('home-hd-tbody').innerHTML = stats.map((s) => `
         <tr class="hover:bg-emerald-50/40 transition">
           <td class="py-2.5 px-3 font-bold text-slate-500">${s.id}</td>
@@ -2511,6 +2535,7 @@
           <td class="py-2.5 px-3 text-right text-slate-600">${s.count}回</td>
           <td class="py-2.5 px-3 text-right text-slate-700 font-medium">${s.total}</td>
           <td class="py-2.5 px-3 text-right text-slate-600">${s.avgGross}</td>
+          <td class="py-2.5 px-3 text-right whitespace-nowrap">${homeWins[s.id] ? `<span class="inline-block px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-extrabold whitespace-nowrap">🏆 ${homeWins[s.id]}勝</span>` : '<span class="text-slate-400">-</span>'}</td>
           <td class="py-2.5 px-3 text-right"><span class="inline-block min-w-[2.5rem] text-center font-extrabold px-2 py-0.5 rounded-lg bg-emerald-100 text-emerald-900">${s.hd}</span></td>
         </tr>
       `).join('');
@@ -2806,6 +2831,7 @@
 
     function renderStandings() {
       const stats = computeMemberStats(state.rounds);
+      const standingsWins = computeWins(state.rounds);
       const months = state.rounds.map((r) => r.month);
       document.getElementById('standings-thead').innerHTML = `
         <tr>
@@ -2813,7 +2839,8 @@
           ${months.map((m) => `<th class="py-2.5 px-2.5 text-center">${m}</th>`).join('')}
           <th class="py-2.5 px-3 text-right cursor-pointer hover:underline" data-sort="total">TOTAL</th>
           <th class="py-2.5 px-3 text-right cursor-pointer hover:underline" data-sort="avgGross">平均</th>
-          <th class="py-2.5 px-3 text-right cursor-pointer hover:underline" data-sort="hd">平均HD</th>
+          <th class="py-2.5 px-3 text-right whitespace-nowrap">優勝</th>
+          <th class="py-2.5 px-3 text-right cursor-pointer hover:underline whitespace-nowrap" data-sort="hd">平均HD</th>
         </tr>
       `;
       const sorted = stats.slice().sort((a, b) => {
@@ -2832,6 +2859,7 @@
             ${cells}
             <td class="py-2.5 px-3 text-right font-bold text-slate-800">${s.total}</td>
             <td class="py-2.5 px-3 text-right text-slate-600">${s.avgGross}</td>
+            <td class="py-2.5 px-3 text-right whitespace-nowrap">${standingsWins[s.id] ? `<span class="inline-block px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-extrabold whitespace-nowrap">🏆 ${standingsWins[s.id]}勝</span>` : '<span class="text-slate-400">-</span>'}</td>
             <td class="py-2.5 px-3 text-right"><span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-900 font-extrabold">${s.hd}</span></td>
           </tr>
         `;
