@@ -483,9 +483,9 @@
           <div>
             <h2 class="text-base sm:text-lg font-extrabold text-emerald-950 flex items-center gap-2">
               <i data-lucide="clipboard-edit" class="w-5 h-5 text-emerald-600"></i>
-              新規ラウンド スコア入力・自動集計
+              <span id="entry-title">新規ラウンド スコア入力・自動集計</span>
             </h2>
-            <p class="text-xs text-slate-600 mt-0.5">
+            <p id="entry-subtitle" class="text-xs text-slate-600 mt-0.5">
               次回コンペのスコアは代表が登録します。ここは入力不要です（公式スコア登録で自動反映されます）。
             </p>
           </div>
@@ -2762,20 +2762,58 @@
     }
 
     function renderEntry() {
+      const locked = !state.entryUnlocked;
       const stats = computeMemberStats(state.rounds);
-      const dis = state.entryUnlocked ? '' : 'disabled';
-      const rows = stats.map((s) => `
-        <tr data-kind="member" data-id="${s.id}" class="hover:bg-emerald-50/30">
+      const latest = state.rounds.length ? state.rounds[state.rounds.length - 1] : null;
+      const prevStats = latest ? computeMemberStats(state.rounds.slice(0, -1)) : stats;
+      const titleEl = document.getElementById('entry-title');
+      const subEl = document.getElementById('entry-subtitle');
+      if (locked && latest) {
+        const d = new Date(latest.date + 'T00:00:00');
+        const dateLabel = Number.isNaN(d.getTime()) ? latest.date : `${d.getMonth() + 1}月${d.getDate()}日`;
+        if (titleEl) titleEl.textContent = `直近コンペ結果（${dateLabel} ${latest.course}）`;
+        if (subEl) subEl.textContent = '今回の成績とNETを反映済みです。ここは入力不要です（公式スコア登録で自動反映されます）。';
+        const mEl = document.getElementById('entry-month'); if (mEl) mEl.value = latest.month || '';
+        const dEl = document.getElementById('entry-date'); if (dEl) dEl.value = latest.date || '';
+        const cEl = document.getElementById('entry-course'); if (cEl) cEl.value = latest.course || '';
+      } else {
+        if (titleEl) titleEl.textContent = '新規ラウンド スコア入力・自動集計';
+        if (subEl) subEl.textContent = '代表が手入力する時だけ使ってください。空欄（未出場）から新規入力できます。';
+      }
+      // ロック時は直近ラウンドの順位（NET順）
+      const rankMap = {};
+      if (locked && latest) {
+        const parts = [];
+        stats.forEach((st, i) => {
+          const g = latest.scores && latest.scores[st.id];
+          if (typeof g === 'number' && g > 0) parts.push({ id: st.id, net: g - prevStats[i].hd });
+        });
+        parts.sort((a, b) => a.net - b.net);
+        parts.forEach((pt, idx) => { rankMap[pt.id] = idx; });
+      }
+      const dis = locked ? 'disabled' : '';
+      const rows = stats.map((st, i) => {
+        const gross = (locked && latest && typeof (latest.scores || {})[st.id] === 'number') ? latest.scores[st.id] : null;
+        const hdNow = locked ? prevStats[i].hd : st.hd;
+        const net = gross !== null ? gross - hdNow : null;
+        const rankIdx = rankMap[st.id];
+        const rankHtml = !locked || gross === null ? '-'
+          : rankIdx === 0 ? '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-extrabold whitespace-nowrap">優勝</span>'
+          : rankIdx === 1 ? '<span class="px-2 py-0.5 rounded-full bg-slate-200 text-slate-800 text-xs font-extrabold whitespace-nowrap">準優勝</span>'
+          : `${rankIdx + 1}位`;
+        return `
+        <tr data-kind="member" data-id="${st.id}" class="hover:bg-emerald-50/30">
           <td class="py-2.5 px-2 whitespace-nowrap"><span class="text-xs font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 whitespace-nowrap">固定</span></td>
-          <td class="py-2.5 px-2 font-bold text-emerald-950 whitespace-nowrap">${s.display.replace(/[ 　]/g, '')}</td>
-          <td class="py-2.5 px-2 text-center font-bold text-slate-700 whitespace-nowrap">${s.hd}</td>
-          <td class="py-2.5 px-2 text-center whitespace-nowrap"><input type="number" min="50" max="200" placeholder="未出場" ${dis} data-member-score="${s.id}" class="entry-score-input w-20 text-center rounded-lg border border-emerald-200 px-2 py-1.5 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500 disabled:bg-slate-50 disabled:text-slate-400" /></td>
-          <td class="py-2.5 px-2 text-right font-bold text-emerald-900 whitespace-nowrap" data-net-cell="m-${s.id}">-</td>
-          <td class="py-2.5 px-2 text-right font-extrabold text-emerald-700 whitespace-nowrap" data-newhd-cell="m-${s.id}">${s.hd}</td>
-          <td class="py-2.5 px-2 text-center font-bold whitespace-nowrap" data-rank-cell="m-${s.id}">-</td>
+          <td class="py-2.5 px-2 font-bold text-emerald-950 whitespace-nowrap">${st.display.replace(/[ 　]/g, '')}</td>
+          <td class="py-2.5 px-2 text-center font-bold text-slate-700 whitespace-nowrap">${hdNow}</td>
+          <td class="py-2.5 px-2 text-center whitespace-nowrap"><input type="number" min="50" max="200" placeholder="未出場" value="${gross !== null ? gross : ''}" ${dis} data-member-score="${st.id}" class="entry-score-input w-20 text-center rounded-lg border border-emerald-200 px-2 py-1.5 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500 disabled:bg-slate-50 disabled:text-slate-700" /></td>
+          <td class="py-2.5 px-2 text-right font-bold text-emerald-900 whitespace-nowrap" data-net-cell="m-${st.id}">${net !== null ? net : '-'}</td>
+          <td class="py-2.5 px-2 text-right font-extrabold text-emerald-700 whitespace-nowrap" data-newhd-cell="m-${st.id}">${st.hd}</td>
+          <td class="py-2.5 px-2 text-center font-bold whitespace-nowrap" data-rank-cell="m-${st.id}">${rankHtml}</td>
         </tr>
-      `);
-      state.guestsDraft.forEach((g, idx) => {
+      `;
+      });
+      if (!locked) state.guestsDraft.forEach((g, idx) => {
         rows.push(`
           <tr data-kind="guest" data-gidx="${idx}" class="bg-amber-50/40">
             <td class="py-2.5 px-2 whitespace-nowrap"><button type="button" ${dis} data-remove-guest="${idx}" class="text-xs font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-800 hover:bg-amber-200 whitespace-nowrap disabled:opacity-50">ゲスト ×</button></td>
@@ -2790,7 +2828,7 @@
       });
       document.getElementById('entry-tbody').innerHTML = rows.join('');
       applyEntryLock();
-      recalcEntryPreview();
+      if (!locked) recalcEntryPreview();
       renderRoundsHistory();
     }
 
@@ -3570,6 +3608,12 @@
         if (!state.entryUnlocked) {
           if (!confirm('代表が手入力する時だけ使う欄です。ロックを解除しますか？')) return;
           state.entryUnlocked = true;
+          state.guestsDraft = [];
+          const nr = state.nextRound || {};
+          const mNum = nr.date ? parseInt(nr.date.split('-')[1], 10) : NaN;
+          document.getElementById('entry-month').value = Number.isNaN(mNum) ? '' : `${mNum}月`;
+          document.getElementById('entry-date').value = nr.date || '';
+          document.getElementById('entry-course').value = nr.course || '';
         } else {
           state.entryUnlocked = false;
         }
