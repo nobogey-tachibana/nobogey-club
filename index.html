@@ -593,7 +593,7 @@
             <tbody id="standings-tbody" class="divide-y divide-emerald-100"></tbody>
           </table>
         </div>
-        <p class="text-xs font-bold text-emerald-800">金色のスコア＝優勝した月　／　緑色のスコア＝その人の今季ベストグロスです</p>
+        <p class="text-xs font-bold text-emerald-800">金色＝優勝した月　／　緑色＝今季ベストグロス　／　金色＋緑枠＝優勝かつ今季ベスト</p>
       </div>
     </section>
 
@@ -2921,7 +2921,7 @@
           const isWin = winners[idx] === s.id;
           const isBest = typeof val === 'number' && val === s.best;
           const cls = isWin
-            ? 'font-black text-amber-950 bg-amber-300 rounded'
+            ? `font-black text-amber-950 bg-amber-300 rounded${isBest ? ' ring-2 ring-inset ring-emerald-600' : ''}`
             : (isBest ? 'font-extrabold text-emerald-700 bg-emerald-50/70 rounded' : 'text-slate-700');
           return `<td class="py-2.5 px-2.5 text-center ${cls}">${val || '-'}</td>`;
         }).join('');
