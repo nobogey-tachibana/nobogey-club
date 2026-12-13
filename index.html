@@ -2429,9 +2429,13 @@
       });
     }
 
+    // 実際の優勝者が計算と異なる月の上書き（2026-12-13ユーザー確認: 4月優勝は阿部広美）
+    const WINNER_OVERRIDES = { '2026-04': 4 };
+
     // 各戦の優勝者: 各戦前の持ちHD（それまでの平均-72、四捨五入、上限36）でNETを計算する
     function computeWinners(roundsList) {
       return roundsList.map((r, idx) => {
+        if (WINNER_OVERRIDES[r.id]) return WINNER_OVERRIDES[r.id];
         const prevStats = computeMemberStats(roundsList.slice(0, idx));
         let winner = null;
         DEFAULT_MEMBERS.forEach((m, mi) => {
