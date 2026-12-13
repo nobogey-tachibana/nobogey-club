@@ -486,13 +486,18 @@
               新規ラウンド スコア入力・自動集計
             </h2>
             <p class="text-xs text-slate-600 mt-0.5">
-              グロススコアを入力すると即座にNET・順位・次回平均HDを計算します（未出場は空欄）。
+              次回コンペのスコアは代表が登録します。ここは入力不要です（公式スコア登録で自動反映されます）。
             </p>
           </div>
           <button type="button" id="add-guest-btn" class="px-3.5 py-2 rounded-xl border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 text-xs font-bold transition flex items-center gap-1.5 self-start sm:self-auto">
             <i data-lucide="user-plus" class="w-4 h-4"></i>
             ゲストを追加
           </button>
+        </div>
+
+        <div id="entry-lock-banner" class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5">
+          <div class="text-xs font-bold text-amber-900">🔒 誤入力防止のためロック中です。みなさんは入力しなくて大丈夫です。</div>
+          <button type="button" id="entry-unlock-btn" class="px-3 py-1.5 rounded-lg border border-amber-300 bg-white hover:bg-amber-100 text-amber-900 text-xs font-extrabold transition whitespace-nowrap">代表用：ロック解除</button>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -512,16 +517,16 @@
 
         <!-- Score Input Table -->
         <div class="overflow-x-auto">
-          <table class="w-full text-sm text-left">
+          <table class="w-full min-w-[560px] text-sm text-left">
             <thead>
               <tr class="border-b border-emerald-200 bg-emerald-50 text-xs text-emerald-900">
-                <th class="py-2.5 px-3 rounded-tl-lg">区分</th>
-                <th class="py-2.5 px-3">氏名</th>
-                <th class="py-2.5 px-3 text-center">今回HD</th>
-                <th class="py-2.5 px-3 text-center">今回グロス</th>
-                <th class="py-2.5 px-3 text-right">NET</th>
-                <th class="py-2.5 px-3 text-right">新 平均HD</th>
-                <th class="py-2.5 px-3 text-center rounded-tr-lg">予想順位</th>
+                <th class="py-2.5 px-2 rounded-tl-lg whitespace-nowrap">区分</th>
+                <th class="py-2.5 px-2 whitespace-nowrap">氏名</th>
+                <th class="py-2.5 px-2 text-center whitespace-nowrap">今回HD</th>
+                <th class="py-2.5 px-2 text-center whitespace-nowrap">今回グロス</th>
+                <th class="py-2.5 px-2 text-right whitespace-nowrap">NET</th>
+                <th class="py-2.5 px-2 text-right whitespace-nowrap">新平均HD</th>
+                <th class="py-2.5 px-2 text-center rounded-tr-lg whitespace-nowrap">予想順位</th>
               </tr>
             </thead>
             <tbody id="entry-tbody" class="divide-y divide-emerald-100"></tbody>
@@ -2216,6 +2221,7 @@
       rounds: JSON.parse(JSON.stringify(DEFAULT_ROUNDS)),
       nextRound: Object.assign({}, DEFAULT_NEXT_ROUND),
       guestsDraft: [],
+      entryUnlocked: false,
       visibleMembers: [1, 2, 3, 4, 5, 6],
       sortKey: 'hd',
       sortAsc: true,
@@ -2740,33 +2746,50 @@
       }).join('');
     }
 
+    function applyEntryLock() {
+      const locked = !state.entryUnlocked;
+      ['entry-month', 'entry-date', 'entry-course', 'add-guest-btn', 'clear-entry-btn', 'save-round-btn'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) { el.disabled = locked; el.classList.toggle('opacity-50', locked); el.classList.toggle('cursor-not-allowed', locked); }
+      });
+      const banner = document.getElementById('entry-lock-banner');
+      if (banner) {
+        banner.querySelector('div').textContent = locked
+          ? '🔒 誤入力防止のためロック中です。みなさんは入力しなくて大丈夫です。'
+          : '🔓 ロック解除中です。代表が手入力する時だけ使ってください。';
+        document.getElementById('entry-unlock-btn').textContent = locked ? '代表用：ロック解除' : 'ロックする';
+      }
+    }
+
     function renderEntry() {
       const stats = computeMemberStats(state.rounds);
+      const dis = state.entryUnlocked ? '' : 'disabled';
       const rows = stats.map((s) => `
         <tr data-kind="member" data-id="${s.id}" class="hover:bg-emerald-50/30">
-          <td class="py-2.5 px-3"><span class="text-xs font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">固定</span></td>
-          <td class="py-2.5 px-3 font-bold text-emerald-950">${s.display}</td>
-          <td class="py-2.5 px-3 text-center font-bold text-slate-700">${s.hd}</td>
-          <td class="py-2.5 px-3 text-center"><input type="number" min="50" max="200" placeholder="未出場" data-member-score="${s.id}" class="entry-score-input w-24 text-center rounded-lg border border-emerald-200 px-2 py-1.5 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500" /></td>
-          <td class="py-2.5 px-3 text-right font-bold text-emerald-900" data-net-cell="m-${s.id}">-</td>
-          <td class="py-2.5 px-3 text-right font-extrabold text-emerald-700" data-newhd-cell="m-${s.id}">${s.hd}</td>
-          <td class="py-2.5 px-3 text-center font-bold" data-rank-cell="m-${s.id}">-</td>
+          <td class="py-2.5 px-2 whitespace-nowrap"><span class="text-xs font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 whitespace-nowrap">固定</span></td>
+          <td class="py-2.5 px-2 font-bold text-emerald-950 whitespace-nowrap">${s.display.replace(/[ 　]/g, '')}</td>
+          <td class="py-2.5 px-2 text-center font-bold text-slate-700 whitespace-nowrap">${s.hd}</td>
+          <td class="py-2.5 px-2 text-center whitespace-nowrap"><input type="number" min="50" max="200" placeholder="未出場" ${dis} data-member-score="${s.id}" class="entry-score-input w-20 text-center rounded-lg border border-emerald-200 px-2 py-1.5 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500 disabled:bg-slate-50 disabled:text-slate-400" /></td>
+          <td class="py-2.5 px-2 text-right font-bold text-emerald-900 whitespace-nowrap" data-net-cell="m-${s.id}">-</td>
+          <td class="py-2.5 px-2 text-right font-extrabold text-emerald-700 whitespace-nowrap" data-newhd-cell="m-${s.id}">${s.hd}</td>
+          <td class="py-2.5 px-2 text-center font-bold whitespace-nowrap" data-rank-cell="m-${s.id}">-</td>
         </tr>
       `);
       state.guestsDraft.forEach((g, idx) => {
         rows.push(`
           <tr data-kind="guest" data-gidx="${idx}" class="bg-amber-50/40">
-            <td class="py-2.5 px-3"><button type="button" data-remove-guest="${idx}" class="text-xs font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-800 hover:bg-amber-200">ゲスト ×</button></td>
-            <td class="py-2.5 px-3"><input type="text" value="${g.name}" placeholder="ゲスト氏名" data-guest-name="${idx}" class="w-32 rounded-lg border border-amber-200 px-2 py-1 text-sm font-semibold" /></td>
-            <td class="py-2.5 px-3 text-center"><input type="number" value="${g.hd}" min="0" max="50" data-guest-hd="${idx}" class="w-16 text-center rounded-lg border border-amber-200 px-2 py-1 text-sm font-bold" /></td>
-            <td class="py-2.5 px-3 text-center"><input type="number" value="${g.score || ''}" min="50" max="200" placeholder="スコア" data-guest-score="${idx}" class="w-24 text-center rounded-lg border border-amber-200 px-2 py-1 text-sm font-bold" /></td>
-            <td class="py-2.5 px-3 text-right font-bold text-slate-800" data-net-cell="g-${idx}">-</td>
-            <td class="py-2.5 px-3 text-right text-xs text-slate-500">引継なし</td>
-            <td class="py-2.5 px-3 text-center font-bold" data-rank-cell="g-${idx}">-</td>
+            <td class="py-2.5 px-2 whitespace-nowrap"><button type="button" ${dis} data-remove-guest="${idx}" class="text-xs font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-800 hover:bg-amber-200 whitespace-nowrap disabled:opacity-50">ゲスト ×</button></td>
+            <td class="py-2.5 px-2 whitespace-nowrap"><input type="text" value="${g.name}" placeholder="ゲスト氏名" ${dis} data-guest-name="${idx}" class="w-28 rounded-lg border border-amber-200 px-2 py-1 text-sm font-semibold disabled:bg-slate-50" /></td>
+            <td class="py-2.5 px-2 text-center whitespace-nowrap"><input type="number" value="${g.hd}" min="0" max="50" ${dis} data-guest-hd="${idx}" class="w-16 text-center rounded-lg border border-amber-200 px-2 py-1 text-sm font-bold disabled:bg-slate-50" /></td>
+            <td class="py-2.5 px-2 text-center whitespace-nowrap"><input type="number" value="${g.score || ''}" min="50" max="200" placeholder="スコア" ${dis} data-guest-score="${idx}" class="w-20 text-center rounded-lg border border-amber-200 px-2 py-1 text-sm font-bold disabled:bg-slate-50" /></td>
+            <td class="py-2.5 px-2 text-right font-bold text-slate-800 whitespace-nowrap" data-net-cell="g-${idx}">-</td>
+            <td class="py-2.5 px-2 text-right text-xs text-slate-500 whitespace-nowrap">引継なし</td>
+            <td class="py-2.5 px-2 text-center font-bold whitespace-nowrap" data-rank-cell="g-${idx}">-</td>
           </tr>
         `);
       });
       document.getElementById('entry-tbody').innerHTML = rows.join('');
+      applyEntryLock();
       recalcEntryPreview();
       renderRoundsHistory();
     }
@@ -3543,7 +3566,18 @@
         showToast('ライブスコアを成績表へ確定保存しました');
       });
 
+      document.getElementById('entry-unlock-btn').addEventListener('click', () => {
+        if (!state.entryUnlocked) {
+          if (!confirm('代表が手入力する時だけ使う欄です。ロックを解除しますか？')) return;
+          state.entryUnlocked = true;
+        } else {
+          state.entryUnlocked = false;
+        }
+        renderEntry();
+      });
+
       document.getElementById('add-guest-btn').addEventListener('click', () => {
+        if (!state.entryUnlocked) return;
         state.guestsDraft.push({ name: `ゲスト${state.guestsDraft.length + 1}`, hd: 18, score: '' });
         renderEntry();
       });
@@ -3566,6 +3600,7 @@
       });
 
       document.getElementById('save-round-btn').addEventListener('click', () => {
+        if (!state.entryUnlocked) { showToast('ロック中です。代表用ロック解除をしてから入力してください'); return; }
         const month = document.getElementById('entry-month').value.trim() || '新規';
         const date = document.getElementById('entry-date').value || '2026-12-13';
         const course = document.getElementById('entry-course').value.trim() || '月例コンペ';
@@ -3583,6 +3618,7 @@
         state.guestsDraft = [];
         saveLocalState();
         postToServer({ action: 'saveNewRound', roundObj: newRound, clearLive: false });
+        state.entryUnlocked = false;
         renderEntry(); renderHome();
         showToast(`${month}（${course}）の成績を保存しました`);
       });
