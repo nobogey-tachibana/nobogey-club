@@ -593,7 +593,7 @@
             <tbody id="standings-tbody" class="divide-y divide-emerald-100"></tbody>
           </table>
         </div>
-        <p class="text-xs font-bold text-emerald-800">緑色のスコア＝その人の今季ベストグロスです</p>
+        <p class="text-xs font-bold text-emerald-800">金色のスコア＝優勝した月　／　緑色のスコア＝その人の今季ベストグロスです</p>
       </div>
     </section>
 
@@ -2429,11 +2429,9 @@
       });
     }
 
-    // 通算優勝回数: 各戦前の持ちHD（それまでの平均-72、四捨五入、上限36）でNETを計算し優勝者を数える
-    function computeWins(roundsList) {
-      const wins = {};
-      DEFAULT_MEMBERS.forEach((m) => { wins[m.id] = 0; });
-      roundsList.forEach((r, idx) => {
+    // 各戦の優勝者: 各戦前の持ちHD（それまでの平均-72、四捨五入、上限36）でNETを計算する
+    function computeWinners(roundsList) {
+      return roundsList.map((r, idx) => {
         const prevStats = computeMemberStats(roundsList.slice(0, idx));
         let winner = null;
         DEFAULT_MEMBERS.forEach((m, mi) => {
@@ -2443,8 +2441,15 @@
             if (!winner || net < winner.net) winner = { id: m.id, net };
           }
         });
-        if (winner) wins[winner.id] += 1;
+        return winner ? winner.id : null;
       });
+    }
+
+    // 通算優勝回数
+    function computeWins(roundsList) {
+      const wins = {};
+      DEFAULT_MEMBERS.forEach((m) => { wins[m.id] = 0; });
+      computeWinners(roundsList).forEach((id) => { if (id) wins[id] += 1; });
       return wins;
     }
 
@@ -2909,11 +2914,16 @@
         const va = parseFloat(a[state.sortKey]) || 0, vb = parseFloat(b[state.sortKey]) || 0;
         return state.sortAsc ? va - vb : vb - va;
       });
+      const winners = computeWinners(state.rounds);
       document.getElementById('standings-tbody').innerHTML = sorted.map((s) => {
-        const cells = state.rounds.map((r) => {
+        const cells = state.rounds.map((r, idx) => {
           const val = r.scores[s.id];
+          const isWin = winners[idx] === s.id;
           const isBest = typeof val === 'number' && val === s.best;
-          return `<td class="py-2.5 px-2.5 text-center ${isBest ? 'font-extrabold text-emerald-700 bg-emerald-50/70 rounded' : 'text-slate-700'}">${val || '-'}</td>`;
+          const cls = isWin
+            ? 'font-black text-amber-950 bg-amber-300 rounded'
+            : (isBest ? 'font-extrabold text-emerald-700 bg-emerald-50/70 rounded' : 'text-slate-700');
+          return `<td class="py-2.5 px-2.5 text-center ${cls}">${val || '-'}</td>`;
         }).join('');
         return `
           <tr class="hover:bg-emerald-50/30">
