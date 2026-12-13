@@ -196,12 +196,12 @@
               </div>
               <div id="kpi-last-winner" class="text-[22px] sm:text-3xl font-black text-amber-950 mt-1 whitespace-nowrap">小林 津奈子</div>
               <div id="kpi-last-winner-sub" class="text-xs font-bold text-amber-900/80 mt-0.5">NET 67.0 (Gross 100)</div>
-              <div id="kpi-last-winner-wins" class="mt-2 inline-block px-2.5 py-0.5 rounded-full bg-white/70 text-amber-900 text-[11px] font-extrabold tracking-wider whitespace-nowrap">★ CHAMPION ★</div>
             </div>
             <div class="champion-trophy shrink-0">
               <i data-lucide="trophy" class="w-9 h-9 text-amber-600"></i>
             </div>
           </div>
+          <div id="kpi-last-winner-wins" class="relative mt-2.5 block w-full px-1 py-1 rounded-full bg-white/80 text-amber-950 text-sm font-black text-center whitespace-nowrap">★ CHAMPION・通算4勝 ★</div>
         </div>
         <div class="bg-white rounded-2xl p-4 border border-emerald-100 card-shadow">
           <div class="text-xs font-semibold text-emerald-700 flex items-center gap-1.5">
@@ -526,7 +526,7 @@
                 <th class="py-2.5 px-2 text-center whitespace-nowrap">今回グロス</th>
                 <th class="py-2.5 px-2 text-right whitespace-nowrap">NET</th>
                 <th class="py-2.5 px-2 text-right whitespace-nowrap">新平均HD</th>
-                <th class="py-2.5 px-2 text-center rounded-tr-lg whitespace-nowrap">予想順位</th>
+                <th class="py-2.5 px-2 text-center rounded-tr-lg whitespace-nowrap">順位</th>
               </tr>
             </thead>
             <tbody id="entry-tbody" class="divide-y divide-emerald-100"></tbody>
@@ -2523,7 +2523,7 @@
           document.getElementById('kpi-last-winner-title').textContent = `直近優勝 (${lastRound.month})`;
           document.getElementById('kpi-last-winner').textContent = winner.name;
           document.getElementById('kpi-last-winner-sub').textContent = `NET ${winner.net.toFixed(1)} (Gross ${winner.gross})`;
-          document.getElementById('kpi-last-winner-wins').textContent = `★ CHAMPION ・ 通算${wins[winner.id] || 0}勝 ★`;
+          document.getElementById('kpi-last-winner-wins').textContent = `★ CHAMPION・通算${wins[winner.id] || 0}勝 ★`;
         }
       }
 
