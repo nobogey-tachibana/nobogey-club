@@ -201,7 +201,7 @@
               <i data-lucide="trophy" class="w-9 h-9 text-amber-600"></i>
             </div>
           </div>
-          <div id="kpi-last-winner-wins" class="relative mt-2.5 block w-full px-1 py-1 rounded-full bg-white/80 text-amber-950 text-sm font-black text-center whitespace-nowrap">★ CHAMPION・通算4勝 ★</div>
+          <div id="kpi-last-winner-wins" class="relative mt-2.5 block w-full px-1 py-1 rounded-full bg-white/80 text-amber-950 text-base font-black text-center whitespace-nowrap">★ 通算4勝 ★</div>
         </div>
         <div class="bg-white rounded-2xl p-4 border border-emerald-100 card-shadow">
           <div class="text-xs font-semibold text-emerald-700 flex items-center gap-1.5">
@@ -2523,7 +2523,7 @@
           document.getElementById('kpi-last-winner-title').textContent = `直近優勝 (${lastRound.month})`;
           document.getElementById('kpi-last-winner').textContent = winner.name;
           document.getElementById('kpi-last-winner-sub').textContent = `NET ${winner.net.toFixed(1)} (Gross ${winner.gross})`;
-          document.getElementById('kpi-last-winner-wins').textContent = `★ CHAMPION・通算${wins[winner.id] || 0}勝 ★`;
+          document.getElementById('kpi-last-winner-wins').textContent = `★ 通算${wins[winner.id] || 0}勝 ★`;
         }
       }
 
